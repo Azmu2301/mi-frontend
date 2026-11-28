@@ -1,0 +1,187 @@
+<div class="mepro-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite"
+    style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Asignación Procesos a Menú</h4>
+    <span class="selected-badge" *ngIf="menuSeleccionado">
+      Menú activo: <strong>{{ menuSeleccionado.nombre }}</strong>
+    </span>
+  </header>
+
+  <div class="dual-lists-grid">
+    <!-- ========================================== -->
+    <!-- COLUMNA IZQUIERDA: LISTA DE MENÚS          -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Menús</h5>
+
+      <div class="filters-row">
+        <div class="filter-box-full">
+          <label class="field-label" for="filtro-menu">Filtro:</label>
+          <input id="filtro-menu" type="text" class="form-control custom-input"
+            placeholder="Buscar menú y presionar Enter..."
+            [(ngModel)]="filtroMenu" (keyup.enter)="aplicarFiltroMenus()">
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Menús" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE MENUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let menu of menusPaginados"
+                [class.row-selected]="menuSeleccionado?.codm === menu.codm"
+                (click)="seleccionarMenu(menu)"
+                style="cursor: pointer;">
+              <td>
+                <input class="form-check-input selector-input" type="radio"
+                  name="menuRadio"
+                  [checked]="menuSeleccionado?.codm === menu.codm"
+                  (change)="seleccionarMenu(menu)"
+                  (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'Seleccionar menú ' + menu.nombre">
+              </td>
+              <td class="text-start item-name">
+                {{ menu.nombre }}
+              </td>
+            </tr>
+
+            <tr *ngIf="menusPaginados.length === 0">
+              <td colspan="2" class="empty-state" role="status">
+                No se encontraron menús activos.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior menús"
+          [disabled]="paginaMenu === 1" (click)="cambiarPaginaMenu(paginaMenu - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasMenuArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaMenu === pag" (click)="cambiarPaginaMenu(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente menús"
+          [disabled]="paginaMenu === totalPaginasMenu" (click)="cambiarPaginaMenu(paginaMenu + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- COLUMNA DERECHA: LISTA DE PROCESOS         -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Procesos</h5>
+
+      <div class="filters-row filters-row-right">
+        <div class="filter-box-input">
+          <label class="field-label" for="filtro-proceso">Filtro:</label>
+          <input id="filtro-proceso" type="text" class="form-control custom-input"
+            placeholder="Buscar proceso y presionar Enter..."
+            [disabled]="!menuSeleccionado"
+            [(ngModel)]="filtroProceso" (keyup.enter)="aplicarFiltroProcesos()">
+        </div>
+
+        <div class="radio-group" role="group" aria-label="Filtrar procesos por asignación">
+          <label class="radio-option" for="radProcTodos">
+            <input class="form-check-input" type="radio" name="filtroAsignacion" id="radProcTodos"
+              value="todos" [disabled]="!menuSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroProcesos()">
+            <span>Todos</span>
+          </label>
+          <label class="radio-option" for="radProcSi">
+            <input class="form-check-input" type="radio" name="filtroAsignacion" id="radProcSi"
+              value="si" [disabled]="!menuSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroProcesos()">
+            <span>SI asignados</span>
+          </label>
+          <label class="radio-option" for="radProcNo">
+            <input class="form-check-input" type="radio" name="filtroAsignacion" id="radProcNo"
+              value="no" [disabled]="!menuSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroProcesos()">
+            <span>NO Asignados</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Procesos" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE PROCESOS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!menuSeleccionado">
+              <td colspan="2" class="empty-state" role="status">
+                Seleccione un menú de la lista izquierda para ver los procesos.
+              </td>
+            </tr>
+
+            <tr *ngIf="menuSeleccionado && cargandoProcesos">
+              <td colspan="2" class="empty-state" role="status">
+                Cargando procesos...
+              </td>
+            </tr>
+
+            <ng-container *ngIf="menuSeleccionado && !cargandoProcesos">
+              <tr *ngFor="let proc of procesosPaginados"
+                  [class.row-selected]="estaAsignado(proc.codp)">
+                <td>
+                  <input class="form-check-input selector-input" type="checkbox"
+                    [checked]="estaAsignado(proc.codp)"
+                    [disabled]="procesandoIds.has(proc.codp)"
+                    (change)="toggleProceso(proc, $event)"
+                    [attr.aria-label]="'Asignar proceso ' + proc.nombre">
+                </td>
+                <td class="text-start item-name">
+                  {{ proc.nombre }}
+                </td>
+              </tr>
+
+              <tr *ngIf="procesosPaginados.length === 0">
+                <td colspan="2" class="empty-state" role="status">
+                  No se encontraron procesos para este filtro.
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior procesos"
+          [disabled]="paginaProceso === 1" (click)="cambiarPaginaProceso(paginaProceso - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasProcesoArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaProceso === pag" (click)="cambiarPaginaProceso(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente procesos"
+          [disabled]="paginaProceso === totalPaginasProceso" (click)="cambiarPaginaProceso(paginaProceso + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

@@ -1,0 +1,492 @@
+<div class="prestamos-panel">
+  <header class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <div class="d-flex align-items-center gap-2 header-title-wrap">
+      <h4 class="panel-title mb-0">Gestión de Préstamos</h4>
+    </div>
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo Préstamo</span>
+    </button>
+  </header>
+
+  <section class="prestamos-list-section">
+    <div class="row g-3 align-items-end filters-row">
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-fecha-inicio">Fecha inicio</label>
+        <input id="filtro-fecha-inicio" type="date" class="form-control custom-input"
+          [(ngModel)]="filtroFechaInicio" (change)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-fecha-fin">Fecha fin</label>
+        <input id="filtro-fecha-fin" type="date" class="form-control custom-input"
+          [(ngModel)]="filtroFechaFin" (change)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-4">
+        <label class="field-label" for="filtro-estudiante">Estudiante</label>
+        <input id="filtro-estudiante" type="search" class="form-control custom-input"
+          [(ngModel)]="filtroEstudiante" (keyup.enter)="aplicarFiltros()" (search)="aplicarFiltros()"
+          placeholder="Buscar estudiante o CI...">
+      </div>
+
+      <div class="col-md-4 d-flex justify-content-center align-items-center status-filter-column">
+        <div class="radio-group" role="group" aria-label="Filtrar préstamos por estado">
+          <label class="radio-option">
+            <input type="radio" name="estado-prestamo" value="Activos" [(ngModel)]="filtroEstado"
+              (change)="aplicarFiltros()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="estado-prestamo" value="Bajas" [(ngModel)]="filtroEstado"
+              (change)="aplicarFiltros()">
+            <span>Bajas</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="estado-prestamo" value="Todos" [(ngModel)]="filtroEstado"
+              (change)="aplicarFiltros()">
+            <span>Todos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Historial de préstamos" tabindex="0">
+      <table class="table table-hover mb-0 align-middle prestamos-table text-center">
+        <thead>
+          <tr>
+            <th class="selection-column">#</th>
+            <th>Nro. Préstamo</th>
+            <th>Fecha</th>
+            <th class="text-start">Estudiante</th>
+            <th>F. Inicio</th>
+            <th>F. Fin</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+            <th>B</th>
+            <th>V</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="cargando">
+            <td colspan="10" class="loading-state" role="status">
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Cargando préstamos...
+            </td>
+          </tr>
+          <tr *ngFor="let prestamo of prestamosPaginados"
+            [class.table-row-selected]="prestamoSeleccionado?.codp === prestamo.codp">
+            <td>
+              <input class="form-check-input select-prestamo-radio" type="radio" name="prestamoSeleccionado"
+                [checked]="prestamoSeleccionado?.codp === prestamo.codp"
+                [attr.aria-label]="'Seleccionar préstamo ' + prestamo.codp"
+                (change)="seleccionarPrestamo(prestamo)">
+            </td>
+            <td class="fw-semibold">{{ prestamo.codp }}</td>
+            <td>{{ prestamo.fecha | date:'dd/MM/yyyy' }}</td>
+            <td class="text-start">
+              <span class="student-name">
+                <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>{{ prestamo.nombreLector }}
+              </span>
+              <small class="student-id">CI: {{ prestamo.ci }}</small>
+            </td>
+            <td>{{ prestamo.fini | date:'dd/MM/yyyy' }}</td>
+            <td>{{ prestamo.ffin | date:'dd/MM/yyyy' }}</td>
+            <td>
+              <span class="loan-type-badge loan-type-room" *ngIf="prestamo.tipopres === 1">
+                <i class="bi bi-book me-1" aria-hidden="true"></i>En Sala
+              </span>
+              <span class="loan-type-badge loan-type-home" *ngIf="prestamo.tipopres === 2">
+                <i class="bi bi-house-door me-1" aria-hidden="true"></i>Domicilio
+              </span>
+            </td>
+            <td>
+              <span class="loan-status status-active" *ngIf="prestamo.estado === 1">
+                <i class="bi bi-clock-history" aria-hidden="true"></i>Activo
+              </span>
+              <span class="loan-status status-inactive" *ngIf="prestamo.estado === 0">
+                <i class="bi bi-x-circle" aria-hidden="true"></i>Baja
+              </span>
+            </td>
+            <td>
+              <button *ngIf="prestamo.estado === 1" class="btn btn-action btn-delete" type="button"
+                [disabled]="guardando || tieneEjemplaresPendientes(prestamo)"
+                (click)="confirmarEliminacion(prestamo)"
+                [attr.aria-label]="'Dar de baja préstamo ' + prestamo.codp"
+                [title]="tieneEjemplaresPendientes(prestamo)
+                  ? 'No se puede dar de baja: tiene ejemplares pendientes de devolución'
+                  : 'Dar de baja préstamo'">
+                <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button class="btn btn-action btn-print" type="button"
+                [disabled]="guardando" (click)="verComprobante(prestamo)"
+                [attr.aria-label]="'Ver e imprimir comprobante del préstamo ' + prestamo.codp"
+                title="Ver e imprimir comprobante">
+                <i class="bi bi-printer-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="!cargando && prestamosPaginados.length === 0">
+            <td class="empty-state" colspan="10" role="status">
+              No se encontraron préstamos con los filtros seleccionados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginador siempre visible -->
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+        (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button class="btn btn-pagination page-number" *ngFor="let pagina of paginasArray" type="button"
+        [class.active]="pagina === paginaActual"
+        [attr.aria-current]="pagina === paginaActual ? 'page' : null"
+        (click)="cambiarPagina(pagina)">
+        {{ pagina }}
+      </button>
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+        (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+
+  <section *ngIf="prestamoSeleccionado as prestamo" class="prestamo-detail-section">
+    <header class="detail-header">
+      <div class="detail-heading">
+        <span class="detail-heading-icon"><i class="bi bi-journal-check" aria-hidden="true"></i></span>
+        <div>
+          <h5 class="detail-title">Detalle de préstamo</h5>
+          <p class="detail-subtitle">Préstamo #{{ prestamo.codp }} · {{ prestamo.nombreLector }}</p>
+        </div>
+      </div>
+      <span class="detail-count">
+        {{ prestamo.detalles?.length || 0 }}
+        {{ prestamo.detalles?.length === 1 ? 'ejemplar' : 'ejemplares' }}
+      </span>
+    </header>
+
+    <div class="table-responsive detail-table-scroll" role="region" aria-label="Ejemplares del préstamo" tabindex="0">
+      <table class="table table-hover mb-0 align-middle detail-table text-center">
+        <thead>
+          <tr>
+            <th>Código de inventario</th>
+            <th class="text-start">Título del ejemplar</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of prestamo.detalles">
+            <td class="fw-semibold">{{ det.codinv }}</td>
+            <td class="text-start">{{ det.titulo }}</td>
+            <td>
+              <span class="loan-status status-active" *ngIf="det.estado === 1" title="Prestado">
+                <i class="bi bi-book-fill" aria-hidden="true"></i>Prestado
+              </span>
+              <span class="loan-status status-returned" *ngIf="det.estado === 0" title="Devuelto">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>Devuelto
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="!prestamo.detalles?.length">
+            <td colspan="3" class="empty-state">No hay información de ejemplares para este préstamo.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- TOAST NOTIFICACIONES -->
+<div class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'" [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast" role="status" aria-live="polite" style="z-index: 2100">
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- MODAL REGISTRAR NUEVO PRÉSTAMO (B-12.1) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-prestamo"
+    role="dialog" aria-modal="true" aria-labelledby="titulo-modal-prestamo"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill"><i class="bi bi-journal-plus" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Préstamos</span>
+          <h2 class="modal-title" id="titulo-modal-prestamo">Registrar nuevo préstamo</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cerrarModal()"></button>
+      </header>
+
+      <form id="prestamoForm" (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom">
+          <div class="form-validation-message" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+
+          <section class="form-section">
+            <h3 class="form-section-title">
+              <i class="bi bi-person-lines-fill" aria-hidden="true"></i>Datos del préstamo
+            </h3>
+            <div class="row g-3">
+              <div class="col-md-4">
+                <label class="form-label" for="prestamo-fecha">Fecha</label>
+                <input id="prestamo-fecha" type="date" class="form-control modal-input" [value]="fechaHoy" disabled>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="prestamo-inicio">Fecha de inicio</label>
+                <input id="prestamo-inicio" type="date" class="form-control modal-input" name="fini"
+                  [(ngModel)]="nuevoPrestamo.fini" (ngModelChange)="limpiarMensajeValidacion()" required>
+              </div>
+              <div class="col-md-4">
+                <label class="form-label" for="prestamo-fin">Fecha de fin</label>
+                <input id="prestamo-fin" type="date" class="form-control modal-input" name="ffin"
+                  [(ngModel)]="nuevoPrestamo.ffin" (ngModelChange)="limpiarMensajeValidacion()" required>
+              </div>
+              <fieldset class="col-md-6 mb-0">
+                <legend class="form-label">Tipo de préstamo</legend>
+                <div class="loan-type-options">
+                  <label class="form-check loan-type-option" for="radioSala">
+                    <input class="form-check-input" type="radio" name="tipopres" [value]="1"
+                      [(ngModel)]="nuevoPrestamo.tipopres" (ngModelChange)="limpiarMensajeValidacion()" id="radioSala">
+                    <span><i class="bi bi-book me-1" aria-hidden="true"></i>En sala</span>
+                  </label>
+                  <label class="form-check loan-type-option" for="radioDom">
+                    <input class="form-check-input" type="radio" name="tipopres" [value]="2"
+                      [(ngModel)]="nuevoPrestamo.tipopres" (ngModelChange)="limpiarMensajeValidacion()" id="radioDom">
+                    <span><i class="bi bi-house-door me-1" aria-hidden="true"></i>A domicilio</span>
+                  </label>
+                </div>
+              </fieldset>
+              <div class="col-md-6">
+                <label class="form-label" for="prestamo-estudiante">Estudiante</label>
+                <select id="prestamo-estudiante" class="form-select modal-input" name="ci"
+                  [(ngModel)]="nuevoPrestamo.codper" (ngModelChange)="limpiarMensajeValidacion()">
+                  <option [ngValue]="undefined">Seleccionar estudiante</option>
+                  <option *ngFor="let est of estudiantesCombo" [ngValue]="est.codper">
+                    {{ est.nombreCompleto }}
+                  </option>
+                </select>
+              </div>
+            </div>
+          </section>
+
+          <section class="form-section">
+            <div class="form-section-heading">
+              <h3 class="form-section-title">
+                <i class="bi bi-collection" aria-hidden="true"></i>Detalle de ejemplares
+              </h3>
+              <span class="detail-count">{{ carritoDetalle.length }}</span>
+            </div>
+            <div class="table-responsive example-picker-scroll">
+              <table class="table table-hover mb-0 align-middle detail-table example-picker-table text-center">
+                <thead>
+                  <tr>
+                    <th>#</th>
+                    <th>Código</th>
+                    <th class="text-start">Título del ejemplar</th>
+                    <th>B</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <tr *ngFor="let fila of carritoDetalle; let i = index; let last = last">
+                    <td>
+                      <button *ngIf="last" type="button" class="btn btn-action btn-add-row"
+                        aria-label="Agregar ejemplar" title="Agregar ejemplar" (click)="agregarFila()">
+                        <i class="bi bi-plus-lg" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                    <td class="fw-semibold">{{ fila.codinv || '' }}</td>
+                    <td>
+                      <select class="form-select modal-input" [name]="'ejemplar_' + i"
+                        [(ngModel)]="fila.codinv" (ngModelChange)="limpiarMensajeValidacion()"
+                        [attr.aria-label]="'Seleccionar ejemplar de la fila ' + (i + 1)">
+                        <option [ngValue]="null">Seleccione un ejemplar...</option>
+                        <option *ngFor="let ejem of ejemplaresLibresCombo" [ngValue]="ejem.codinv">
+                          {{ ejem.tituloTexto }}
+                        </option>
+                      </select>
+                    </td>
+                    <td>
+                      <button type="button" class="btn btn-action btn-remove-row"
+                        [attr.aria-label]="'Quitar ejemplar de la fila ' + (i + 1)" title="Quitar ejemplar"
+                        (click)="eliminarFila(i)" [disabled]="carritoDetalle.length === 1">
+                        <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+                      </button>
+                    </td>
+                  </tr>
+                </tbody>
+              </table>
+            </div>
+          </section>
+        </div>
+        <footer class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            <i class="bi bi-check2-circle me-1" aria-hidden="true"></i>
+            {{ guardando ? 'Guardando...' : 'Guardar' }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN REGISTRAR PRÉSTAMO (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar"
+  (click)="cancelarConfirmacionGuardar()" style="z-index: 2050">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-prestamo" role="alertdialog"
+    aria-modal="true" aria-labelledby="titulo-confirmar-guardar-prestamo"
+    aria-describedby="mensaje-confirmar-guardar-prestamo" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-journal-check" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-prestamo">Registrar préstamo</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+      <div class="confirmation-body text-center mt-3">
+        <p id="mensaje-confirmar-guardar-prestamo" class="mb-2">
+          ¿Seguro de registrar este préstamo con {{ obtenerCantidadEjemplaresValidos() }}
+          {{ obtenerCantidadEjemplaresValidos() === 1 ? 'ejemplar' : 'ejemplares' }}?
+        </p>
+        <strong class="text-primary">{{ obtenerNombreEstudianteSeleccionado() }}</strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarPrestamo()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL CONFIRMAR BAJA DE PRÉSTAMO (B-12.2) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacion" (click)="cancelarEliminacion()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-prestamo" role="alertdialog"
+    aria-modal="true" aria-labelledby="titulo-confirmar-eliminar-prestamo" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom bg-danger text-white">
+        <div class="modal-heading-copy">
+          <h5 class="modal-title mb-0" id="titulo-confirmar-eliminar-prestamo">
+            <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>Dar de baja préstamo
+          </h5>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarEliminacion()"></button>
+      </header>
+
+      <div class="confirmation-body text-center mt-4">
+        <p class="mb-1 text-muted">¿Está seguro que desea <strong>dar de baja</strong> este préstamo?</p>
+        <p class="small text-secondary mb-3">El registro pasará al filtro de Bajas conservando su historial.</p>
+
+        <h5 *ngIf="prestamoEstadoSel" class="text-dark fw-bold mt-2">
+          Préstamo N.º {{ prestamoEstadoSel.codp }} <br>
+          <small class="text-secondary">{{ prestamoEstadoSel.nombreLector }}</small>
+        </h5>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4 border-top">
+        <button type="button" class="btn btn-danger px-4" [disabled]="guardando" (click)="ejecutarEliminacion()">
+          {{ guardando ? 'Procesando...' : 'Sí, Dar de baja' }}
+        </button>
+        <button type="button" class="btn btn-secondary px-4" [disabled]="guardando" (click)="cancelarEliminacion()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL: VISUALIZAR COMPROBANTE DE PRÉSTAMO -->
+<div class="modal-backdrop-custom no-imprimir" *ngIf="mostrarComprobante" (click)="cerrarComprobante()">
+  <section class="modal-dialog modal-dialog-centered modal-lg" role="dialog" aria-modal="true"
+    aria-labelledby="titulo-comprobante-prestamo" (click)="$event.stopPropagation()">
+
+    <div class="modal-content border-secondary shadow-lg bg-white" id="ticket-comprobante">
+
+      <div class="modal-body p-5">
+        <div class="text-center border-bottom border-2 border-dark pb-3 mb-4">
+          <h3 class="text-uppercase fw-bold mb-1" id="titulo-comprobante-prestamo">Biblioteca Universitaria</h3>
+          <h5 class="text-muted mb-0">Comprobante de Préstamo N.º {{ prestamoComprobante?.codp }}</h5>
+        </div>
+
+        <div class="row mb-4">
+          <div class="col-sm-6">
+            <h6 class="text-muted fw-bold mb-1">Datos del Lector:</h6>
+            <p class="mb-1"><strong>Nombre:</strong> {{ prestamoComprobante?.nombreLector }}</p>
+            <p class="mb-1"><strong>CI/Carnet:</strong> {{ prestamoComprobante?.ci }}</p>
+          </div>
+          <div class="col-sm-6 text-sm-end">
+            <h6 class="text-muted fw-bold mb-1">Detalles del Préstamo:</h6>
+            <p class="mb-1"><strong>Fecha de Registro:</strong> {{ prestamoComprobante?.fecha | date:'dd/MM/yyyy' }}</p>
+            <p class="mb-1"><strong>Válido del:</strong> {{ prestamoComprobante?.fini | date:'dd/MM/yyyy' }} <strong>al</strong> {{ prestamoComprobante?.ffin | date:'dd/MM/yyyy' }}</p>
+            <p class="mb-1">
+              <strong>Tipo:</strong>
+              {{ prestamoComprobante?.tipopres === 1 ? 'En Sala' : 'Domicilio' }}
+            </p>
+          </div>
+        </div>
+
+        <h6 class="text-muted fw-bold mb-2">Ejemplares Entregados:</h6>
+        <div class="table-responsive mb-5">
+          <table class="table table-bordered border-dark table-sm text-center mb-0">
+            <thead class="table-light border-dark">
+              <tr>
+                <th style="width: 10%;">#</th>
+                <th style="width: 30%;">Cód. Inventario</th>
+                <th style="width: 60%;">Título del Ejemplar</th>
+              </tr>
+            </thead>
+            <tbody class="border-dark">
+              <tr *ngFor="let det of prestamoComprobante?.detalles; let i = index">
+                <td>{{ i + 1 }}</td>
+                <td class="fw-bold">{{ det.codinv }}</td>
+                <td class="text-start px-3 fst-italic text-muted">{{ det.titulo }}</td>
+              </tr>
+              <tr *ngIf="!prestamoComprobante?.detalles?.length">
+                <td colspan="3" class="py-3 text-muted">No hay ejemplares listados.</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="row mt-5 pt-4 text-center">
+          <div class="col-6">
+            <hr class="border-dark w-75 mx-auto mb-1">
+            <small class="fw-bold">Firma del Lector</small>
+          </div>
+          <div class="col-6">
+            <hr class="border-dark w-75 mx-auto mb-1">
+            <small class="fw-bold">Firma del Bibliotecario</small><br>
+            <small class="text-muted">{{ prestamoComprobante?.loginBibliotecario }}</small>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer comprobante-actions bg-light py-2 border-top border-secondary no-imprimir">
+        <button type="button" class="btn btn-success px-4 shadow-sm" (click)="imprimirComprobante()">
+          <i class="bi bi-printer-fill me-2" aria-hidden="true"></i>Imprimir
+        </button>
+        <button type="button" class="btn btn-secondary px-4 shadow-sm" (click)="cerrarComprobante()">Cerrar</button>
+      </footer>
+
+    </div>
+  </section>
+</div>

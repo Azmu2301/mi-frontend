@@ -1,0 +1,218 @@
+<div class="roles-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite"
+    style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Gestión de Roles</h4>
+    <button type="button" class="btn btn-success btn-nuevo" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo rol</span>
+    </button>
+  </header>
+
+  <section class="roles-list-section">
+    <div class="row g-3 align-items-end filters-row">
+      <div class="col-md-5">
+        <label class="field-label" for="filtro-nombre-rol">Buscar rol</label>
+        <input id="filtro-nombre-rol" type="text" class="form-control custom-input"
+          placeholder="Buscar..." [(ngModel)]="filtroNombre" (keyup.enter)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-7 status-filter-column">
+        <div class="radio-group" role="group" aria-label="Filtrar roles por estado">
+          <label class="radio-option" for="radRolActivos">
+            <input class="form-check-input" type="radio" name="estadoRol" id="radRolActivos"
+              value="activos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option" for="radRolBajas">
+            <input class="form-check-input" type="radio" name="estadoRol" id="radRolBajas"
+              value="bajas" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Bajas</span>
+          </label>
+          <label class="radio-option" for="radRolTodos">
+            <input class="form-check-input" type="radio" name="estadoRol" id="radRolTodos"
+              value="todos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Todos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Roles registrados"
+      tabindex="0">
+      <table class="table table-hover mb-0 align-middle roles-table text-center">
+        <thead>
+          <tr>
+            <th>Nombre del rol</th>
+            <th>Estado</th>
+            <th>M</th>
+            <th>B</th>
+            <th>H</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let rol of rolesPaginados">
+            <td class="text-start role-name">
+              {{ rol.nombre }}
+            </td>
+            <td>
+              <span class="estado-icon estado-activo" *ngIf="rol.estado === 1" title="Activo">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              </span>
+              <span class="estado-icon estado-baja" *ngIf="rol.estado === 0" title="Baja">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              </span>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-edit" (click)="abrirModalEditar(rol)"
+                [attr.aria-label]="'Modificar rol ' + rol.nombre" title="Modificar rol">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-delete" [disabled]="rol.estado === 0"
+                (click)="abrirModalEliminar(rol)" [attr.aria-label]="'Eliminar rol ' + rol.nombre"
+                title="Eliminar rol">
+                <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-enable" [disabled]="rol.estado === 1"
+                (click)="abrirModalHabilitar(rol)" [attr.aria-label]="'Habilitar rol ' + rol.nombre"
+                title="Habilitar rol">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="rolesPaginados.length === 0">
+            <td colspan="5" class="empty-state" role="status">
+              No se encontraron roles registrados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" aria-label="Página anterior"
+        [disabled]="paginaActual === 1" (click)="cambiarPagina(paginaActual - 1)">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button *ngFor="let pag of paginasArray" class="btn btn-pagination page-number" type="button"
+        [class.active]="paginaActual === pag" (click)="cambiarPagina(pag)">
+        {{ pag }}
+      </button>
+      <button class="btn btn-pagination" type="button" aria-label="Página siguiente"
+        [disabled]="paginaActual === totalPaginas" (click)="cambiarPagina(paginaActual + 1)">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL ADICIONAR / MODIFICAR ROL -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModalFormulario" (click)="cerrarModalFormulario()">
+  <section class="modal-dialog modal-dialog-centered modal-nuevo-rol" role="dialog"
+    aria-modal="true" aria-labelledby="rol-form-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill">B</span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Roles</span>
+          <h2 class="modal-title" id="rol-form-title">
+            {{ modoEdicion ? 'Modificar Datos del Rol' : 'Adicionar Nuevo Rol' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="procesando" (click)="cerrarModalFormulario()"></button>
+      </header>
+
+      <div class="modal-body modal-body-custom">
+        <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 small"
+          *ngIf="mensajeValidacionRol" role="alert" aria-live="assertive">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span>{{ mensajeValidacionRol }}</span>
+        </div>
+
+        <div class="modal-fields">
+          <div class="form-line">
+            <label class="form-label" for="nombre-rol-form">Nombre del Rol:</label>
+            <input id="nombre-rol-form" type="text" class="form-control modal-input" maxlength="40"
+              [(ngModel)]="rolForm.nombre" (ngModelChange)="limpiarMensajeValidacionRol()"
+              (keyup.enter)="solicitarConfirmacionFormulario()">
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom justify-content-center role-modal-footer">
+        <button type="button" class="btn modal-action-primary" (click)="solicitarConfirmacionFormulario()"
+          [disabled]="procesando">
+          {{ modoEdicion ? 'Modificar' : 'Guardar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cerrarModalFormulario()"
+          [disabled]="procesando">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL DE CONFIRMACIÓN -->
+<div class="modal-backdrop-custom confirmation-backdrop" *ngIf="mostrarModalConfirmacion"
+  (click)="cancelarConfirmacion()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-rol" role="alertdialog"
+    aria-modal="true" aria-labelledby="rol-confirmation-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon"
+          [class.confirmation-icon-success]="accionPendiente === 'habilitar'">
+          <i class="bi"
+            [ngClass]="accionPendiente === 'eliminar' ? 'bi-trash3' : (accionPendiente === 'habilitar' ? 'bi-check-circle' : 'bi-shield-check')"
+            aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="rol-confirmation-title">Confirmar acción</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="procesando" (click)="cancelarConfirmacion()"></button>
+      </header>
+
+      <div class="confirmation-body">
+        <p class="mb-0">{{ mensajeConfirmacion }}</p>
+        <strong *ngIf="rolSeleccionadoAccion" class="d-block mt-1">
+          {{ rolSeleccionadoAccion.nombre }}
+        </strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn"
+          [ngClass]="accionPendiente === 'eliminar' ? 'modal-action-danger' : (accionPendiente === 'habilitar' ? 'modal-action-success' : 'modal-action-primary')"
+          [disabled]="procesando" (click)="confirmarAccion()">
+          <i class="bi me-1"
+            [ngClass]="accionPendiente === 'eliminar' ? 'bi-trash3' : 'bi-check-circle'"
+            aria-hidden="true"></i>
+          {{ procesando ? 'Procesando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="procesando"
+          (click)="cancelarConfirmacion()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

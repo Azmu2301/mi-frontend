@@ -1,0 +1,393 @@
+<div class="ejemplares-panel">
+  <header class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <div class="d-flex align-items-center gap-2 header-title-wrap">
+      <h4 class="panel-title mb-0">Gestión Ejemplares</h4>
+    </div>
+  </header>
+
+  <section class="textos-section">
+    <div class="row g-3 align-items-end filters-row">
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-texto">Filtro</label>
+        <input id="filtro-texto" type="text" class="form-control custom-input"
+          [(ngModel)]="filtroTextoStr" (keyup.enter)="aplicarFiltroTextos()" placeholder="Buscar título/autor...">
+      </div>
+
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-editorial">Editorial</label>
+        <div class="select-wrap">
+          <select id="filtro-editorial" class="form-select custom-select" [(ngModel)]="filtroEditorial"
+            (change)="aplicarFiltroTextos()">
+            <option [value]="-1">Todas las editoriales</option>
+            <option *ngFor="let ed of editorialesCombo" [value]="ed.code">{{ ed.nombre }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-area">Área</label>
+        <div class="select-wrap">
+          <select id="filtro-area" class="form-select custom-select" [(ngModel)]="filtroArea"
+            (change)="aplicarFiltroTextos()">
+            <option [value]="-1">Todas las áreas</option>
+            <option *ngFor="let ar of areasCombo" [value]="ar.coda">{{ ar.nombre }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-tipo">Tipo</label>
+        <div class="select-wrap">
+          <select id="filtro-tipo" class="form-select custom-select" [(ngModel)]="filtroTipo"
+            (change)="aplicarFiltroTextos()">
+            <option [value]="-1">Todos los tipos</option>
+            <option *ngFor="let ti of tiposCombo" [value]="ti.codtipo">{{ ti.nombre }}</option>
+          </select>
+        </div>
+      </div>
+
+      <div class="col-md-4 d-flex justify-content-center">
+        <div class="radio-group" role="group" aria-label="Filtrar textos por estado">
+          <label class="radio-option">
+            <input type="radio" name="estado-maestro" value="Activos" [(ngModel)]="filtroEstadoTexto"
+              (change)="aplicarFiltroTextos()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="estado-maestro" value="Bajas" [(ngModel)]="filtroEstadoTexto"
+              (change)="aplicarFiltroTextos()">
+            <span>Bajas</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="estado-maestro" value="Todos" [(ngModel)]="filtroEstadoTexto"
+              (change)="aplicarFiltroTextos()">
+            <span>Todos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Listado de textos" tabindex="0">
+      <table class="table table-hover mb-0 align-middle ejemplares-table textos-table text-center">
+        <thead>
+          <tr>
+            <th class="selection-column">#</th>
+            <th class="text-start">Título</th>
+            <th>Área</th>
+            <th>Editorial</th>
+            <th>Tipo</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let texto of textosPaginados"
+            [class.table-row-selected]="textoSeleccionado?.codt === texto.codt">
+            <td>
+              <input class="form-check-input select-text-radio" type="radio" name="radioTexto"
+                [value]="texto.codt" [checked]="textoSeleccionado?.codt === texto.codt"
+                [attr.aria-label]="'Seleccionar ' + texto.titulo" (change)="seleccionarTexto(texto)">
+            </td>
+            <td class="text-start fw-medium text-truncate title-cell" [title]="texto.titulo">{{ texto.titulo }}</td>
+            <td>{{ texto.area.nombre || 'N/A' }}</td>
+            <td>{{ texto.editorial.nombre || 'N/A' }}</td>
+            <td>{{ texto.tipo ? texto.tipo.nombre : 'N/A' }}</td>
+            <td>
+              <span *ngIf="texto.estado === 1" class="estado-icon estado-activo" title="Activo">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              </span>
+              <span *ngIf="texto.estado === 0" class="estado-icon estado-baja" title="Baja">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="textosPaginados.length === 0">
+            <td class="empty-state" colspan="6" role="status">No se encontraron textos con los filtros seleccionados.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginador Maestro (15 elementos) -->
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActualTextos === 1"
+        (click)="cambiarPaginaTextos(paginaActualTextos - 1)" aria-label="Página anterior">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button class="btn btn-pagination page-number" *ngFor="let num of paginasArrayTextos" type="button"
+        [class.active]="num === paginaActualTextos"
+        [attr.aria-current]="num === paginaActualTextos ? 'page' : null"
+        (click)="cambiarPaginaTextos(num)">
+        {{ num }}
+      </button>
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActualTextos === totalPaginasTextos"
+        (click)="cambiarPaginaTextos(paginaActualTextos + 1)" aria-label="Página siguiente">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+
+  <section *ngIf="textoSeleccionado; else seleccionarTextoPrompt" class="ejemplares-section">
+    <header class="detail-header">
+      <div class="detail-heading">
+        <span class="detail-heading-icon"><i class="bi bi-collection" aria-hidden="true"></i></span>
+        <div>
+          <h5 class="detail-title">Detalle de ejemplares</h5>
+          <p class="detail-subtitle" [title]="textoSeleccionado.titulo">{{ textoSeleccionado.titulo }}</p>
+        </div>
+      </div>
+
+      <div class="detail-controls">
+        <div class="radio-group" role="group" aria-label="Filtrar ejemplares por estado">
+          <label class="radio-option">
+            <input type="radio" name="estado-detalle" value="Activos" [(ngModel)]="filtroEstadoEjemplar"
+              (change)="aplicarFiltroEjemplares()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option">
+            <input type="radio" name="estado-detalle" value="Bajas" [(ngModel)]="filtroEstadoEjemplar"
+              (change)="aplicarFiltroEjemplares()">
+            <span>Bajas</span>
+          </label>
+        </div>
+
+        <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+          <i class="bi bi-plus-lg" aria-hidden="true"></i>
+          <span>Nuevo Ejemplar</span>
+        </button>
+      </div>
+    </header>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Listado de ejemplares" tabindex="0">
+      <table class="table table-hover mb-0 align-middle ejemplares-table detail-table text-center">
+        <thead>
+          <tr>
+            <th class="text-start">Nro. Inventario</th>
+            <th>Disponibilidad</th>
+            <th>Estado</th>
+            <th>M</th>
+            <th>B</th>
+            <th>H</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let ejem of ejemplaresPaginados">
+            <td class="text-start fw-medium">{{ ejem.codinv }}</td>
+            <td>
+              <span class="availability-badge availability-free" *ngIf="ejem.disponible === 1">
+                <i class="bi bi-check2-circle" aria-hidden="true"></i>Libre
+              </span>
+              <span class="availability-badge availability-busy" *ngIf="ejem.disponible === 0">
+                <i class="bi bi-bookmark-check" aria-hidden="true"></i>Ocupado
+              </span>
+            </td>
+            <td>
+              <span *ngIf="ejem.estado === 1" class="estado-icon estado-activo" title="Activo">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              </span>
+              <span *ngIf="ejem.estado === 0" class="estado-icon estado-baja" title="Baja">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              </span>
+            </td>
+            <td>
+              <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(ejem)"
+                aria-label="Modificar ejemplar">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button *ngIf="ejem.estado === 1" class="btn btn-action btn-delete" type="button"
+                (click)="confirmarCambioEstado(ejem, 0)" aria-label="Dar de baja ejemplar">
+                <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button *ngIf="ejem.estado === 0" class="btn btn-action btn-enable" type="button"
+                (click)="confirmarCambioEstado(ejem, 1)" aria-label="Habilitar ejemplar">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+          <tr *ngIf="ejemplaresPaginados.length === 0">
+            <td class="empty-state" colspan="6" role="status">
+              No hay ejemplares para este texto con los filtros actuales.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginador Detalle (10 elementos) -->
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActualEjemplares === 1"
+        (click)="cambiarPaginaEjemplares(paginaActualEjemplares - 1)" aria-label="Página anterior">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button class="btn btn-pagination page-number" *ngFor="let num of paginasArrayEjemplares" type="button"
+        [class.active]="num === paginaActualEjemplares"
+        [attr.aria-current]="num === paginaActualEjemplares ? 'page' : null"
+        (click)="cambiarPaginaEjemplares(num)">
+        {{ num }}
+      </button>
+      <button class="btn btn-pagination" type="button" [disabled]="paginaActualEjemplares === totalPaginasEjemplares"
+        (click)="cambiarPaginaEjemplares(paginaActualEjemplares + 1)" aria-label="Página siguiente">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+
+  <ng-template #seleccionarTextoPrompt>
+    <section class="ejemplares-empty">
+      <span class="detail-heading-icon"><i class="bi bi-arrow-up-circle" aria-hidden="true"></i></span>
+      <div>
+        <h5>Selecciona un texto</h5>
+        <p>Elige un texto de la lista para consultar y gestionar sus ejemplares.</p>
+      </div>
+    </section>
+  </ng-template>
+</div>
+
+<!-- TOAST NOTIFICACIONES -->
+<div class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'" [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast" role="status" aria-live="polite" style="z-index: 2100">
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- MODAL ADICIONAR / MODIFICAR EJEMPLAR (B-11.1 / B-11.2) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-ejemplar"
+    role="dialog" aria-modal="true" aria-labelledby="titulo-modal-ejemplar" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill">
+          <i class="bi" [ngClass]="modoEdicion ? 'bi-pencil-square' : 'bi-plus-lg'" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Ejemplares Físicos</span>
+          <h2 class="modal-title" id="titulo-modal-ejemplar">
+            {{ modoEdicion ? 'Modificar Datos del Ejemplar' : 'Adicionar Nuevo Ejemplar' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cerrarModal()"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom bg-light">
+          <div class="form-validation-message mb-3" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+
+          <div class="mb-3 text-center">
+            <small class="text-muted"><i class="bi bi-book-half me-1" aria-hidden="true"></i>Texto asociado:</small>
+            <p class="fw-bold text-primary mb-0">{{ textoSeleccionado?.titulo }}</p>
+          </div>
+
+          <div class="mb-3" *ngIf="modoEdicion">
+            <label class="form-label fw-bold">Dato Anterior:</label>
+            <input type="number" class="form-control bg-e9ecef text-muted" [value]="ejemplarActual.codinvAnterior" disabled>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-bold" for="numero-inventario">
+              {{ modoEdicion ? 'Nro. Inventario Nuevo:' : 'Nro. Inventario:' }}
+              <span class="text-danger">*</span>
+            </label>
+            <input id="numero-inventario" type="number" name="codinv" min="1" step="1"
+              class="form-control text-center fw-bold modal-input"
+              [(ngModel)]="ejemplarActual.codinv" required (ngModelChange)="limpiarMensajeValidacion()">
+            <small class="text-muted d-block mt-1 text-center">Ingrese el código de inventario físico del ejemplar (Ej. 1001).</small>
+          </div>
+        </div>
+
+        <footer class="modal-footer modal-footer-custom bg-light">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            <i class="bi me-1" [ngClass]="modoEdicion ? 'bi-pencil-square' : 'bi-plus-lg'" aria-hidden="true"></i>
+            {{ guardando ? 'Guardando...' : (modoEdicion ? 'Modificar' : 'Guardar') }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN GUARDAR / MODIFICAR EJEMPLAR (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar"
+  (click)="cancelarConfirmacionGuardar()" style="z-index: 2050">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-ejemplar" role="alertdialog"
+    aria-modal="true" aria-labelledby="titulo-confirmar-guardar-ejemplar"
+    aria-describedby="mensaje-confirmar-guardar-ejemplar" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-ejemplar">
+            {{ modoEdicion ? 'Modificar ejemplar' : 'Registrar ejemplar' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+
+      <div class="confirmation-body text-center mt-3">
+        <p id="mensaje-confirmar-guardar-ejemplar" class="mb-2">
+          {{ modoEdicion ? '¿Seguro de modificar el número de inventario del ejemplar?' : '¿Seguro de guardar el nuevo ejemplar?' }}
+        </p>
+        <strong class="confirmation-item">{{ ejemplarActual.codinv }}</strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarCambios()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL CONFIRMAR ESTADO (B-11.3 / B-11.4) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacion" (click)="cancelarCambioEstado()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-ejemplar" role="alertdialog"
+    aria-modal="true" aria-labelledby="titulo-confirmar-ejemplar" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill" [class.confirmation-icon-success]="estadoNuevo === 1" [class.confirmation-icon]="estadoNuevo === 0">
+          <i class="bi" [class.bi-arrow-counterclockwise]="estadoNuevo === 1"
+            [class.bi-trash3]="estadoNuevo === 0" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-ejemplar">
+            {{ estadoNuevo === 1 ? 'Habilitar ejemplar' : 'Dar de baja ejemplar' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarCambioEstado()"></button>
+      </header>
+
+      <div class="confirmation-body text-center mt-3">
+        <p class="mb-2">{{ estadoNuevo === 1 ? '¿Seguro que desea habilitar este ejemplar?' : '¿Seguro que desea dar de baja este ejemplar?' }}</p>
+        <strong class="confirmation-item">{{ ejemplarEstadoSel?.codinv }}</strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4">
+        <button type="button" class="btn" [class.modal-action-success]="estadoNuevo === 1"
+          [class.modal-action-danger]="estadoNuevo === 0" [disabled]="guardando"
+          (click)="ejecutarCambioEstado()">Aceptar</button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarCambioEstado()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>

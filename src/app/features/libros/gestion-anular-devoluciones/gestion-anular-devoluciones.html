@@ -1,0 +1,208 @@
+<div class="anular-devoluciones-panel">
+
+  <div *ngIf="mostrarToastFlag" class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite" style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Anular Devoluciones</h4>
+  </header>
+
+  <section class="anular-list-section">
+    <div class="row g-3 align-items-end filters-row">
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-anular-fecha-inicio">Fecha inicio</label>
+        <input id="filtro-anular-fecha-inicio" type="date" class="form-control custom-input"
+          [(ngModel)]="filtroFechaInicio" (change)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-2">
+        <label class="field-label" for="filtro-anular-fecha-fin">Fecha fin</label>
+        <input id="filtro-anular-fecha-fin" type="date" class="form-control custom-input"
+          [(ngModel)]="filtroFechaFin" (change)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-4">
+        <label class="field-label" for="filtro-anular-estudiante">Estudiante</label>
+        <input id="filtro-anular-estudiante" type="search" class="form-control custom-input"
+          placeholder="Buscar por nombre, CI o código..." [(ngModel)]="filtroEstudiante"
+          (keyup.enter)="aplicarFiltros()" (search)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-4 status-filter-column">
+        <div class="radio-group" role="group" aria-label="Filtrar devoluciones por estado">
+          <label class="radio-option" for="radActivos">
+            <input class="form-check-input" type="radio" name="estadoFiltro" id="radActivos"
+              value="activos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option" for="radBajas">
+            <input class="form-check-input" type="radio" name="estadoFiltro" id="radBajas"
+              value="bajas" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Bajas</span>
+          </label>
+          <label class="radio-option" for="radTodos">
+            <input class="form-check-input" type="radio" name="estadoFiltro" id="radTodos"
+              value="todos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Todos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Devoluciones registradas"
+      tabindex="0">
+      <table class="table table-hover mb-0 align-middle anular-table text-center">
+        <thead>
+          <tr>
+            <th>#</th>
+            <th>Cod. devolución</th>
+            <th>Fecha</th>
+            <th class="text-start">Estudiante</th>
+            <th>Cod. préstamo</th>
+            <th>Estado</th>
+            <th>B</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngIf="cargando">
+            <td colspan="7" class="empty-state" role="status">
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Cargando devoluciones...
+            </td>
+          </tr>
+          <tr *ngFor="let dev of devolucionesPaginadas"
+              (click)="seleccionarDevolucion(dev)"
+              [class.table-row-selected]="devolucionSeleccionada?.codd === dev.codd">
+            <td>
+              <input class="form-check-input select-devolucion-radio" type="radio" name="devolucionSel"
+                [checked]="devolucionSeleccionada?.codd === dev.codd"
+                [attr.aria-label]="'Seleccionar devolución ' + dev.codd"
+                (change)="seleccionarDevolucion(dev)" (click)="$event.stopPropagation()">
+            </td>
+            <td class="fw-semibold">{{ dev.codd }}</td>
+            <td>{{ dev.fecha | date:'dd/MM/yyyy' }}</td>
+            <td class="text-start">
+              <span class="student-name">
+                <i class="bi bi-person-vcard me-1" aria-hidden="true"></i>{{ dev.nombreLector }}
+              </span>
+            </td>
+            <td>{{ dev.codp }}</td>
+            <td>
+              <span class="loan-status status-active" *ngIf="dev.estado === 1" title="Activo">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>Activo
+              </span>
+              <span class="loan-status status-inactive" *ngIf="dev.estado === 0" title="Anulado / Baja">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>Baja
+              </span>
+            </td>
+            <td (click)="$event.stopPropagation()">
+              <button type="button" class="btn btn-action btn-delete"
+                [disabled]="dev.estado === 0 || procesando"
+                (click)="confirmarAnulacion(dev)"
+                [attr.aria-label]="'Anular devolución ' + dev.codd"
+                title="Anular devolución y revertir a prestados">
+                <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="!cargando && devolucionesPaginadas.length === 0">
+            <td colspan="7" class="empty-state" role="status">
+              No se encontraron devoluciones registradas.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <!-- Paginador siempre visible -->
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" aria-label="Página anterior"
+        [disabled]="paginaActual === 1" (click)="cambiarPagina(paginaActual - 1)">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button *ngFor="let pag of paginasArray" class="btn btn-pagination page-number" type="button"
+        [class.active]="paginaActual === pag"
+        [attr.aria-current]="paginaActual === pag ? 'page' : null"
+        (click)="cambiarPagina(pag)">
+        {{ pag }}
+      </button>
+      <button class="btn btn-pagination" type="button" aria-label="Página siguiente"
+        [disabled]="paginaActual === totalPaginas" (click)="cambiarPagina(paginaActual + 1)">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+
+  <section class="anular-detail-section" *ngIf="devolucionSeleccionada as dev">
+    <header class="section-header">
+      <h5 class="section-title mb-0">
+        <i class="bi bi-card-list me-2" aria-hidden="true"></i>Detalle de devolución
+      </h5>
+      <span class="detail-reference">Devolución {{ dev.codd }}</span>
+    </header>
+
+    <div class="table-responsive table-scroll detail-scroll">
+      <table class="table table-hover mb-0 align-middle detail-table text-center">
+        <thead>
+          <tr>
+            <th>Cod. inv.</th>
+            <th class="text-start">Título del ejemplar</th>
+            <th>Estado</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let det of dev.detalles">
+            <td class="fw-semibold">{{ det.codinv }}</td>
+            <td class="text-start">{{ det.titulo }}</td>
+            <td>
+              <span class="detail-return-status" [class.returned]="dev.estado === 1"
+                [class.pending]="dev.estado !== 1">
+                <i class="bi" [ngClass]="dev.estado === 1 ? 'bi-check-circle-fill' : 'bi-clock-fill'"
+                  aria-hidden="true"></i>
+                {{ dev.estado === 1 ? 'Devuelto' : 'Pendiente' }}
+              </span>
+            </td>
+          </tr>
+          <tr *ngIf="!dev.detalles || dev.detalles.length === 0">
+            <td colspan="3" class="empty-state">Sin detalle de ejemplares.</td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN ANULAR DEVOLUCIÓN (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacion" (click)="cancelarAnulacion()">
+  <section class="confirmation-dialog" role="alertdialog" aria-modal="true"
+    aria-labelledby="anular-confirmation-title" (click)="$event.stopPropagation()">
+    <div class="confirmation-icon">
+      <i class="bi bi-exclamation-triangle-fill" aria-hidden="true"></i>
+    </div>
+    <h5 id="anular-confirmation-title" class="confirmation-title">
+      ¿Anular la devolución N.º {{ devolucionParaAnular?.codd }}?
+    </h5>
+    <p class="confirmation-message">
+      Los ejemplares volverán a registrarse como pendientes por devolver.
+    </p>
+    <div class="confirmation-actions">
+      <button type="button" class="btn btn-primary action-button"
+        [disabled]="procesando" (click)="ejecutarAnulacion()">
+        <i class="bi bi-check-lg me-2" aria-hidden="true"></i>
+        {{ procesando ? 'Anulando...' : 'Aceptar' }}
+      </button>
+      <button type="button" class="btn btn-outline-secondary action-button"
+        [disabled]="procesando" (click)="cancelarAnulacion()">
+        <i class="bi bi-x-lg me-2" aria-hidden="true"></i>Cancelar
+      </button>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,293 @@
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+.bienvenido-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+  color: #24364d;
+}
+
+/* HERO */
+.hero-card {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1.5rem;
+  padding: 2rem 2.25rem;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #16376e 0%, #23539b 100%);
+  color: #ffffff;
+}
+
+.hero-copy {
+  max-width: 720px;
+}
+
+.hero-eyebrow {
+  display: inline-flex;
+  align-items: center;
+  padding: 0.3rem 0.75rem;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.16);
+  font-size: 0.8rem;
+  font-weight: 600;
+  letter-spacing: 0.3px;
+  margin-bottom: 0.85rem;
+}
+
+.hero-title {
+  margin: 0 0 0.65rem;
+  font-size: 1.85rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.hero-subtitle {
+  margin: 0 0 1.25rem;
+  font-size: 0.98rem;
+  line-height: 1.55;
+  color: rgba(255, 255, 255, 0.9);
+}
+
+.hero-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.btn-hero-primary {
+  color: #16376e;
+  font-weight: 600;
+  border-radius: 8px;
+  padding: 0.55rem 1.15rem;
+}
+
+.btn-hero-secondary {
+  font-weight: 500;
+  border-radius: 8px;
+  padding: 0.55rem 1.1rem;
+}
+
+.hero-icon-wrap {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 92px;
+  height: 92px;
+  border-radius: 20px;
+  background: rgba(255, 255, 255, 0.14);
+  font-size: 2.75rem;
+  flex-shrink: 0;
+}
+
+/* ENCABEZADOS DE SECCIÓN */
+.info-section {
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.section-heading {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+}
+
+.section-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 38px;
+  height: 38px;
+  border-radius: 10px;
+  background: #e8f0fc;
+  color: #16376e;
+  font-size: 1.15rem;
+  flex-shrink: 0;
+}
+
+.section-title {
+  margin: 0;
+  font-size: 1.2rem;
+  font-weight: 700;
+  color: #16376e;
+}
+
+.section-subtitle {
+  margin: 0;
+  font-size: 0.86rem;
+  color: #5b6d82;
+}
+
+/* TARJETAS */
+.content-card {
+  background: #ffffff;
+  border: 1px solid #dce5f0;
+  border-radius: 10px;
+  padding: 1.35rem;
+  box-shadow: 0 2px 8px rgba(15, 35, 70, 0.04);
+}
+
+.card-badge-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 10px;
+  background: #eef4ff;
+  color: #1d4f9a;
+  font-size: 1.25rem;
+  margin-bottom: 0.75rem;
+}
+
+.card-title {
+  font-size: 1rem;
+  font-weight: 700;
+  color: #1e293b;
+  margin-bottom: 0.45rem;
+}
+
+.card-text {
+  font-size: 0.93rem;
+  line-height: 1.6;
+  color: #475569;
+}
+
+/* HORARIOS */
+.schedule-lead {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.75rem;
+}
+
+.schedule-lead i {
+  font-size: 1.5rem;
+  color: #16376e;
+  margin-top: 2px;
+}
+
+.schedule-pill {
+  display: flex;
+  flex-direction: column;
+  gap: 0.2rem;
+  height: 100%;
+  padding: 0.75rem 0.9rem;
+  border-radius: 8px;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  font-size: 0.86rem;
+}
+
+.schedule-pill strong {
+  color: #16376e;
+}
+
+.schedule-pill span {
+  color: #475569;
+}
+
+/* QUIÉNES SOMOS */
+.about-card p {
+  font-size: 0.95rem;
+  line-height: 1.68;
+  color: #334155;
+  text-align: justify;
+}
+
+/* MISIÓN Y VISIÓN */
+.mv-header {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 0.85rem;
+}
+
+.mv-header .card-badge-icon {
+  margin-bottom: 0;
+}
+
+.mv-icon-mision {
+  background: #e6f6ee;
+  color: #166534;
+}
+
+.mv-icon-vision {
+  background: #eef2ff;
+  color: #1d4f9a;
+}
+
+/* UBICACIÓN */
+.location-title {
+  font-size: 1.05rem;
+  font-weight: 700;
+  color: #16376e;
+  margin-bottom: 1rem;
+}
+
+.location-list {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.7rem;
+}
+
+.location-list li {
+  display: flex;
+  align-items: flex-start;
+  gap: 0.65rem;
+  font-size: 0.92rem;
+  color: #334155;
+}
+
+.location-list i {
+  color: #16376e;
+  margin-top: 3px;
+  flex-shrink: 0;
+}
+
+.btn-maps {
+  background-color: #16376e;
+  border-color: #16376e;
+  border-radius: 8px;
+  font-weight: 600;
+}
+
+.btn-maps:hover {
+  background-color: #102a54;
+  border-color: #102a54;
+}
+
+.map-frame-wrap {
+  width: 100%;
+  min-height: 290px;
+  height: 100%;
+  border-radius: 8px;
+  overflow: hidden;
+  border: 1px solid #cbd5e1;
+  background: #f1f5f9;
+}
+
+.map-frame-wrap iframe {
+  width: 100%;
+  height: 100%;
+  min-height: 290px;
+  border: 0;
+  display: block;
+}
+
+@media (max-width: 768px) {
+  .hero-card {
+    padding: 1.5rem;
+  }
+
+  .hero-title {
+    font-size: 1.45rem;
+  }
+
+  .hero-icon-wrap {
+    display: none;
+  }
+}

@@ -1,0 +1,566 @@
+<div class="usuarios-panel">
+  <div class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <div class="d-flex align-items-center gap-2 header-title-wrap">
+      <h4 class="panel-title mb-0">Gestión Usuarios</h4>
+    </div>
+
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg"></i>
+      <span>Nuevo Personal</span>
+    </button>
+  </div>
+
+  <div class="row g-3 align-items-end mb-3 filters-row">
+    <div class="col-md-3">
+      <label class="field-label" for="filtro-usuarios">Filtro</label>
+      <input id="filtro-usuarios" type="text" class="form-control custom-input" [(ngModel)]="textoFiltro"
+        (keyup.enter)="onEnterFiltro($event)" placeholder="Buscar...">
+    </div>
+
+    <div class="col-md-3">
+      <label class="field-label" for="tipo-personal">Tipo Personal</label>
+      <div class="select-wrap">
+        <select id="tipo-personal" class="form-select custom-select" [(ngModel)]="tipoPersonalFiltro"
+          (change)="aplicarFiltros()">
+          <option value="Todos">Todos</option>
+          <option value="Administrativos">Administrativos</option>
+          <option value="Público">Público</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="col-md-4 d-flex justify-content-center">
+      <div class="radio-group">
+        <label class="radio-option">
+          <input type="radio" name="estado" value="Activos" [(ngModel)]="estadoFiltro" (change)="aplicarFiltros()">
+          <span>Activos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado" value="Bajas" [(ngModel)]="estadoFiltro" (change)="aplicarFiltros()">
+          <span>Bajas</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado" value="Todos" [(ngModel)]="estadoFiltro" (change)="aplicarFiltros()">
+          <span>Todos</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive shadow-sm rounded-0" role="region" aria-label="Listado de personas" tabindex="0">
+    <table class="table table-hover mb-0 align-middle usuarios-table">
+      <thead>
+        <tr>
+          <th class="text-center">Foto</th>
+          <th class="text-start">Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+          <th class="text-center">V</th>
+          <th class="text-center">K</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let persona of personasPaginadas">
+          <td class="text-center">
+            <img [src]="urlBackendFotos + (persona.foto || 'usuario_default.png') + '?v=' + versionFotos"
+              alt="Foto de perfil" class="rounded-circle shadow-sm user-avatar" width="40" height="40"
+              (error)="img.src = urlBackendFotos + 'usuario_default.png'" #img>
+          </td>
+
+          <td class="text-start fw-medium">{{ persona.apellidosNombres }}</td>
+
+          <td class="text-center">
+            <span *ngIf="persona.estado === 1" class="estado-icon estado-activo" title="Activo">
+              <i class="bi bi-check-circle-fill"></i>
+            </span>
+            <span *ngIf="persona.estado === 0" class="estado-icon estado-baja" title="Baja">
+              <i class="bi bi-x-circle-fill"></i>
+            </span>
+          </td>
+
+          <td class="text-center">
+            <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(persona.codper)"
+              aria-label="Modificar">
+              <i class="bi bi-pencil-square"></i>
+            </button>
+          </td>
+
+          <td class="text-center">
+            <button *ngIf="persona.estado === 1" class="btn btn-action btn-delete" type="button"
+              (click)="darDeBaja(persona.codper)" aria-label="Dar de baja">
+              <i class="bi bi-trash3-fill"></i>
+            </button>
+          </td>
+
+          <td class="text-center">
+            <button *ngIf="persona.estado === 0" class="btn btn-action btn-enable" type="button"
+              (click)="habilitar(persona.codper)" aria-label="Habilitar">
+              <i class="bi bi-arrow-clockwise"></i>
+            </button>
+          </td>
+
+          <td class="text-center">
+            <button class="btn btn-action btn-view" type="button" (click)="verDetalles(persona.codper)"
+              aria-label="Ver detalles">
+              <i class="bi bi-eye"></i>
+            </button>
+          </td>
+
+          <td class="text-center">
+            <button class="btn btn-action btn-key" type="button" (click)="gestionarAcceso(persona.codper)"
+              aria-label="Gestión de acceso">
+              <i *ngIf="persona.tieneAcceso" class="bi bi-key-fill text-warning"></i>
+              <i *ngIf="!persona.tieneAcceso" class="bi bi-key text-muted"></i>
+            </button>
+          </td>
+        </tr>
+
+        <tr *ngIf="personasPaginadas.length === 0">
+          <td colspan="8" class="text-center text-muted py-4" role="status">
+            No se encontraron registros con los filtros seleccionados.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-center mt-3 pagination-wrap">
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+      (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+      <i class="bi bi-chevron-double-left"></i>
+    </button>
+
+    <button class="btn btn-pagination page-number" *ngFor="let num of paginasArray" type="button"
+      [class.active]="num === paginaActual" (click)="cambiarPagina(num)">
+      {{ num }}
+    </button>
+
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+      (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+      <i class="bi bi-chevron-double-right"></i>
+    </button>
+  </div>
+</div>
+
+<div
+  class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajePersonaToast === 'success'"
+  [class.alert-danger]="tipoMensajePersonaToast === 'error'" *ngIf="mensajePersonaToast" role="status"
+  aria-live="polite" style="z-index: 2100">
+  <span>{{ mensajePersonaToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajePersonaToast()"></button>
+</div>
+
+<!-- ADICIONAR / MODIFICAR PERSONA -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModalNuevo" (click)="cerrarModalNuevo()">
+  <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-lg modal-nuevo-personal"
+    role="dialog" aria-modal="true" aria-labelledby="titulo-modal-nuevo" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill">B</span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Personal</span>
+          <h2 class="modal-title" id="titulo-modal-nuevo">
+            {{ modoEdicion ? 'Modificar Datos de la Persona' : 'Adicionar Nueva Persona' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar" (click)="cerrarModalNuevo()"
+          [disabled]="guardandoPersona"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardarPersona()" novalidate>
+        <div class="modal-body modal-body-custom">
+          <div class="form-validation-message" *ngIf="mensajeValidacionPersona" role="alert" aria-live="assertive">
+            <span class="bi bi-exclamation-circle-fill" aria-hidden="true"></span>
+            <span>{{ mensajeValidacionPersona }}</span>
+          </div>
+
+          <div class="modal-fields">
+            <div class="form-line">
+              <label class="form-label" for="nueva-cedula">Cédula:</label>
+              <input id="nueva-cedula" name="cedula" type="text" inputmode="numeric" pattern="[0-9]*"
+                class="form-control modal-input" [value]="nuevaPersona.cedula ?? ''"
+                (keydown)="soloDigitosTeclado($event)" (input)="actualizarCedulaDesdeEntrada($event)">
+            </div>
+
+            <div class="form-line">
+              <label class="form-label" for="nuevo-nombre">Nombre: <span class="required-mark">*</span></label>
+              <input id="nuevo-nombre" name="nombre" type="text" class="form-control modal-input"
+                [(ngModel)]="nuevaPersona.nombre"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'nombre')"
+                autocomplete="given-name" required>
+            </div>
+
+            <div class="form-line">
+              <label class="form-label" for="nuevo-apellido-paterno">Ap. Paterno: <span class="required-mark">*</span></label>
+              <input id="nuevo-apellido-paterno" name="apellidoPaterno" type="text" class="form-control modal-input"
+                [(ngModel)]="nuevaPersona.ap"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'ap')"
+                autocomplete="family-name">
+            </div>
+
+            <div class="form-line">
+              <label class="form-label" for="nuevo-apellido-materno">Ap. Materno: <span class="required-mark">*</span></label>
+              <input id="nuevo-apellido-materno" name="apellidoMaterno" type="text" class="form-control modal-input"
+                [(ngModel)]="nuevaPersona.am"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'am')">
+            </div>
+
+            <div class="form-line">
+              <span class="form-label">Género: <span class="required-mark">*</span></span>
+              <div class="gender-options">
+                <label class="gender-option">
+                  <input type="radio" name="generoForm" value="M" [(ngModel)]="nuevaPersona.genero"
+                    (ngModelChange)="limpiarMensajeValidacionPersona()">
+                  <span>Masculino</span>
+                </label>
+                <label class="gender-option">
+                  <input type="radio" name="generoForm" value="F" [(ngModel)]="nuevaPersona.genero"
+                    (ngModelChange)="limpiarMensajeValidacionPersona()">
+                  <span>Femenino</span>
+                </label>
+              </div>
+            </div>
+
+            <div class="form-line">
+              <label class="form-label" for="nuevo-tipo-personal">Tipo Personal: <span
+                  class="required-mark">*</span></label>
+              <select id="nuevo-tipo-personal" name="tipoPersonalNuevo" class="form-select modal-input"
+                [(ngModel)]="nuevaPersona.tipoPersonal" (ngModelChange)="limpiarMensajeValidacionPersona()">
+                <option value="" disabled>Selecciona un tipo</option>
+                <option value="A">Administrativo</option>
+                <option value="P">Público</option>
+              </select>
+            </div>
+
+            <div class="form-line">
+              <label class="form-label" for="foto-personal">Foto:</label>
+              <div class="input-group photo-input-group">
+                <input id="foto-personal" type="text" class="form-control modal-input"
+                  [value]="fotoPersonaSeleccionada?.name || ''"
+                  [placeholder]="modoEdicion ? 'Sin cambios en la foto actual' : 'Se usará la foto predeterminada'"
+                  readonly>
+                <button class="btn btn-outline-secondary browse-button" type="button"
+                  (click)="fotoPersonaInput.click()">
+                  Seleccionar
+                </button>
+                <input #fotoPersonaInput type="file" class="d-none" accept="image/*"
+                  (change)="seleccionarFotoPersona($event)">
+              </div>
+            </div>
+
+            <div class="form-line phone-line">
+              <span class="form-label"></span>
+              <div class="phones-section">
+                <h3 class="phones-title">Número Telefónico</h3>
+                <div class="phone-row" *ngFor="let tel of nuevaPersona.telefonos; let i = index; trackBy: trackByIndex">
+                  <button *ngIf="i === 0" class="btn btn-outline-primary phone-add-button" type="button"
+                    (click)="agregarTelefono()" aria-label="Agregar teléfono">
+                    <i class="bi bi-plus-lg"></i>
+                  </button>
+                  <button *ngIf="i > 0" class="btn btn-outline-danger phone-remove-button" type="button"
+                    (click)="quitarTelefono(i)" [attr.aria-label]="'Quitar teléfono ' + (i + 1)">
+                    <i class="bi bi-dash-lg"></i>
+                  </button>
+                  <input type="text" inputmode="numeric" pattern="[0-9]*" class="form-control modal-input"
+                    [name]="'telefono-' + i" [value]="nuevaPersona.telefonos[i]" (keydown)="soloDigitosTeclado($event)"
+                    (input)="actualizarTelefonoDesdeEntrada($event, i)" autocomplete="tel">
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer modal-footer-custom justify-content-center">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardandoPersona">
+            {{ guardandoPersona ? 'Guardando...' :
+            (personaPendienteFotoCodper !== null ? 'Reintentar foto' : (modoEdicion ? 'Modificar' : 'Guardar')) }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" (click)="cerrarModalNuevo()"
+            [disabled]="guardandoPersona">
+            Cancelar
+          </button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN DE GUARDAR / MODIFICAR PERSONA -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardarPersona"
+  (click)="cancelarConfirmacionGuardarPersona()" style="z-index: 2050">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-baja" role="alertdialog" aria-modal="true"
+    aria-labelledby="titulo-confirmar-guardar-persona" aria-describedby="mensaje-confirmar-guardar-persona"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon confirmation-icon-success">
+          <i class="bi bi-person-check" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-persona">
+            {{ modoEdicion ? 'Modificar persona' : 'Registrar persona' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardandoPersona" (click)="cancelarConfirmacionGuardarPersona()"></button>
+      </header>
+
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-guardar-persona" class="mb-0">
+          {{ modoEdicion ? '¿Seguro de modificar los datos de esta persona?' : '¿Seguro de guardar los datos de esta persona?' }}
+        </p>
+        <strong class="confirmation-person">
+          {{ nuevaPersona.nombre }} {{ nuevaPersona.ap }} {{ nuevaPersona.am }}
+        </strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardandoPersona"
+          (click)="confirmarGuardarPersona()">
+          <i class="bi bi-check-circle me-1" aria-hidden="true"></i>
+          {{ guardandoPersona ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardandoPersona"
+          (click)="cancelarConfirmacionGuardarPersona()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN DE BAJA -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionBaja" (click)="cancelarBaja()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-baja" role="alertdialog" aria-modal="true"
+    aria-labelledby="titulo-confirmar-baja" aria-describedby="mensaje-confirmar-baja"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon">
+          <i class="bi bi-person-x"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-baja">Dar de baja persona</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          (click)="cancelarBaja()"></button>
+      </header>
+
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-baja" class="mb-0">
+          ¿Seguro de eliminar los datos de esta persona?
+        </p>
+        <strong *ngIf="personaBajaSeleccionada" class="confirmation-person">
+          {{ personaBajaSeleccionada.apellidosNombres }}
+        </strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-danger" (click)="confirmarBaja()">
+          <i class="bi bi-trash3 me-1"></i>Aceptar
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cancelarBaja()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN DE HABILITAR -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionHabilitar" (click)="cancelarHabilitar()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-baja" role="alertdialog" aria-modal="true"
+    aria-labelledby="titulo-confirmar-habilitar" aria-describedby="mensaje-confirmar-habilitar"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon confirmation-icon-success">
+          <i class="bi bi-person-check"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-habilitar">Habilitar persona</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          (click)="cancelarHabilitar()"></button>
+      </header>
+
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-habilitar" class="mb-0">
+          ¿Seguro de habilitar a esta persona?
+        </p>
+        <strong *ngIf="personaHabilitarSeleccionada" class="confirmation-person">
+          {{ personaHabilitarSeleccionada.apellidosNombres }}
+        </strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-success" (click)="confirmarHabilitar()">
+          <i class="bi bi-check-circle me-1"></i>Aceptar
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cancelarHabilitar()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- GESTIÓN DE ACCESO -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModalAcceso" (click)="cerrarModalAcceso()">
+  <section class="modal-dialog modal-dialog-centered modal-acceso-personal" role="dialog" aria-modal="true"
+    aria-labelledby="titulo-modal-acceso" (click)="$event.stopPropagation()">
+    <div class="modal-content details-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill"><i class="bi bi-key"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Seguridad</span>
+          <h2 class="modal-title" id="titulo-modal-acceso">
+            {{ modoAsignarAcceso ? 'Asignar acceso' : 'Modificar contraseña' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          (click)="cerrarModalAcceso()" [disabled]="guardandoAcceso"></button>
+      </header>
+
+      <form (ngSubmit)="guardarAcceso()" novalidate>
+        <div class="access-modal-body">
+          <div class="form-validation-message" *ngIf="mensajeValidacionAcceso" role="alert" aria-live="assertive">
+            <span class="bi bi-exclamation-circle-fill" aria-hidden="true"></span>
+            <span>{{ mensajeValidacionAcceso }}</span>
+          </div>
+
+          <p class="access-person">
+            Persona: <strong>{{ nombrePersonaAcceso }}</strong>
+          </p>
+
+          <div class="access-fields">
+            <div class="access-field">
+              <label class="form-label" for="login-acceso">Nombre del Usuario:</label>
+              <input id="login-acceso" name="loginAcceso" type="text" maxlength="15" class="form-control modal-input"
+                [(ngModel)]="datosAcceso.login" (ngModelChange)="limpiarMensajeValidacionAcceso()"
+                [disabled]="!modoAsignarAcceso" autocomplete="username" required>
+            </div>
+
+            <div class="access-field">
+              <label class="form-label" for="password-acceso">Password:</label>
+              <input id="password-acceso" name="passwordAcceso" type="password" minlength="5"
+                class="form-control modal-input" [(ngModel)]="datosAcceso.password"
+                (ngModelChange)="limpiarMensajeValidacionAcceso()" autocomplete="new-password" required>
+            </div>
+
+            <div class="access-field">
+              <label class="form-label" for="repetir-password-acceso">Repetir password:</label>
+              <input id="repetir-password-acceso" name="repetirPasswordAcceso" type="password" minlength="5"
+                class="form-control modal-input" [(ngModel)]="repetirPasswordAcceso"
+                (ngModelChange)="limpiarMensajeValidacionAcceso()" autocomplete="new-password" required
+                [attr.aria-invalid]="datosAcceso.password && datosAcceso.password !== repetirPasswordAcceso">
+              <small class="password-mismatch"
+                *ngIf="datosAcceso.password && datosAcceso.password !== repetirPasswordAcceso" role="alert">
+                {{ repetirPasswordAcceso ? 'Las contraseñas no coinciden.' : 'Repite la contraseña para confirmarla.' }}
+              </small>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal-footer modal-footer-custom access-modal-footer">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardandoAcceso">
+            <i class="bi me-1" [ngClass]="modoAsignarAcceso ? 'bi-check-circle' : 'bi-pencil-square'"></i>
+            {{ guardandoAcceso ? 'Guardando...' : (modoAsignarAcceso ? 'Aceptar' : 'Modificar') }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" (click)="cerrarModalAcceso()"
+            [disabled]="guardandoAcceso">
+            Cancelar
+          </button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- VER DETALLES -->
+<div class="modal-backdrop-custom details-backdrop" *ngIf="mostrarModalDetalles" (click)="cerrarModalDetalles()">
+  <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-detalles-personal" role="dialog"
+    aria-modal="true" aria-labelledby="titulo-detalles-personal" (click)="$event.stopPropagation()">
+    <div class="modal-content details-content" id="seccionImprimir">
+      <header class="modal-header modal-header-custom details-header">
+        <span class="modal-brand-pill"><i class="bi bi-person-vcard"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Perfil</span>
+          <h2 class="modal-title" id="titulo-detalles-personal">Detalles del personal</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto no-imprimir" aria-label="Cerrar"
+          (click)="cerrarModalDetalles()"></button>
+      </header>
+
+      <div class="details-body">
+        <div class="details-person">
+          <img [src]="urlBackendFotos + (personaDetalles.foto || 'usuario_default.png') + '?v=' + versionFotos"
+            alt="Foto de perfil" class="details-avatar" (error)="img.src = urlBackendFotos + 'usuario_default.png'"
+            #img>
+          <div class="details-person-info">
+            <h3>{{ personaDetalles.nombre }} {{ personaDetalles.ap }} {{ personaDetalles.am }}</h3>
+            <span class="details-status"
+              [ngClass]="(personaDetalles.estado == 1 || personaDetalles.estado == 'A' || personaDetalles.estado === true) ? 'status-active' : 'status-inactive'">
+              {{ (personaDetalles.estado == 1 || personaDetalles.estado == 'A' || personaDetalles.estado === true) ?
+              'Activo' : 'Dado de baja' }}
+            </span>
+          </div>
+        </div>
+
+        <div class="details-list">
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-card-text"></i>Cédula</span>
+            <span class="details-value">{{ personaDetalles.cedula || 'No registrada' }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-gender-ambiguous"></i>Género</span>
+            <span class="details-value">{{ personaDetalles.genero === 'M' ? 'Masculino' : (personaDetalles.genero ===
+              'F' ? 'Femenino' : 'Otro') }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-briefcase"></i>Tipo de personal</span>
+            <span class="details-value">{{ personaDetalles.tipoPersonal === 'A' ? 'Administrativo' :
+              (personaDetalles.tipoPersonal === 'P' ? 'Público' : personaDetalles.tipoPersonal) }}</span>
+          </div>
+          <div class="details-row details-phone-row">
+            <span class="details-label"><i class="bi bi-telephone"></i>Teléfonos</span>
+            <div class="details-value details-phones">
+              <ng-container
+                *ngIf="personaDetalles.telefonos?.length && personaDetalles.telefonos[0] !== ''; else sinTelefonos">
+                <span *ngFor="let tel of personaDetalles.telefonos" class="phone-badge">{{ tel }}</span>
+              </ng-container>
+              <ng-template #sinTelefonos>
+                <span class="details-muted">Sin teléfonos registrados</span>
+              </ng-template>
+            </div>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-shield-lock"></i>Acceso al sistema</span>
+            <span *ngIf="personaDetalles.tieneAcceso" class="details-value access-enabled">
+              {{ personaDetalles.login || 'Habilitado' }}
+            </span>
+            <span *ngIf="!personaDetalles.tieneAcceso" class="details-value details-muted">Sin acceso</span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom details-footer no-imprimir">
+        <button type="button" class="btn modal-action-primary" (click)="imprimirDetalles()">
+          <i class="bi bi-printer me-1"></i>Imprimir
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cerrarModalDetalles()">
+          Cerrar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

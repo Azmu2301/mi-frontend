@@ -1,0 +1,365 @@
+<div class="autores-panel">
+  <div class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <h4 class="panel-title mb-0">Gestión Autores</h4>
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo Autor</span>
+    </button>
+  </div>
+
+  <div class="row g-3 align-items-end mb-3 filters-row">
+    <div class="col-md-4">
+      <label class="field-label" for="filtro-autores">Filtro</label>
+      <input
+        id="filtro-autores"
+        type="text"
+        class="form-control custom-input"
+        [(ngModel)]="filtroTexto"
+        (keyup.enter)="aplicarFiltros()"
+        placeholder="Buscar autor..."
+      >
+    </div>
+
+    <div class="col-md-8 d-flex justify-content-center">
+      <div class="radio-group" role="group" aria-label="Filtrar por estado">
+        <label class="radio-option">
+          <input type="radio" name="estado-autor" value="Activos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Activos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-autor" value="Bajas" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Bajas</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-autor" value="Todos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Todos</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive shadow-sm rounded-0" role="region" aria-label="Listado de autores" tabindex="0">
+    <table class="table table-hover mb-0 align-middle autores-table">
+      <thead>
+        <tr>
+          <th class="text-start">Apellidos y Nombres</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+          <th class="text-center">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let autor of autoresPaginados">
+          <td class="text-start fw-medium">{{ autor.ap }} {{ autor.am }} {{ autor.nombre }}</td>
+          <td class="text-center">
+            <span *ngIf="autor.estado === 1" class="estado-icon estado-activo" title="Activo">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Activo</span>
+            </span>
+            <span *ngIf="autor.estado === 0" class="estado-icon estado-baja" title="Baja">
+              <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Baja</span>
+            </span>
+          </td>
+          <td class="text-center">
+            <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(autor)"
+              aria-label="Modificar autor">
+              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="autor.estado === 1" class="btn btn-action btn-delete" type="button"
+              (click)="confirmarCambioEstado(autor, 0)" aria-label="Dar de baja autor">
+              <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="autor.estado === 0" class="btn btn-action btn-enable" type="button"
+              (click)="confirmarCambioEstado(autor, 1)" aria-label="Habilitar autor">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button class="btn btn-action btn-view" type="button" (click)="verAutor(autor)"
+              aria-label="Ver detalles del autor">
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="autoresPaginados.length === 0">
+          <td class="empty-state" colspan="6" role="status">No se encontraron autores con los filtros seleccionados.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-center mt-3 pagination-wrap">
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+      (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
+    <button class="btn btn-pagination page-number" *ngFor="let num of paginasArray" type="button"
+      [class.active]="num === paginaActual" [attr.aria-current]="num === paginaActual ? 'page' : null"
+      (click)="cambiarPagina(num)">
+      {{ num }}
+    </button>
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+      (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+      <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
+
+<div
+  class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'"
+  [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast"
+  role="status"
+  aria-live="polite"
+  style="z-index: 2100"
+>
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- ADICIONAR / MODIFICAR AUTOR -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-autor"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-autor"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Autores</span>
+          <h2 class="modal-title" id="titulo-modal-autor">
+            {{ modoEdicion ? 'Modificar datos del autor' : 'Adicionar nuevo autor' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cerrarModal()"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom">
+          <div class="form-validation-message" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+          <div class="autor-fields">
+            <div class="autor-field">
+              <label class="form-label" for="nombre-autor">
+                Nombre: <span class="required-mark">*</span>
+              </label>
+              <input id="nombre-autor" name="nombreAutor" type="text" class="form-control modal-input"
+                [(ngModel)]="autorActual.nombre"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'nombre')"
+                autocomplete="given-name" maxlength="60" required>
+            </div>
+            <div class="autor-field">
+              <label class="form-label" for="apellido-paterno-autor">
+                Ap. Paterno: <span class="required-mark">*</span>
+              </label>
+              <input id="apellido-paterno-autor" name="apellidoPaternoAutor" type="text"
+                class="form-control modal-input"
+                [(ngModel)]="autorActual.ap"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'ap')"
+                autocomplete="family-name" maxlength="40">
+            </div>
+            <div class="autor-field">
+              <label class="form-label" for="apellido-materno-autor">
+                Ap. Materno: <span class="required-mark">*</span>
+              </label>
+              <input id="apellido-materno-autor" name="apellidoMaternoAutor" type="text"
+                class="form-control modal-input"
+                [(ngModel)]="autorActual.am"
+                (keydown)="soloLetrasTeclado($event)"
+                (input)="actualizarTextoSoloLetras($event, 'am')"
+                maxlength="40">
+            </div>
+            <fieldset class="autor-field gender-field">
+              <legend class="form-label">Género:</legend>
+              <div class="gender-options">
+                <label class="gender-option">
+                  <input type="radio" name="generoAutor" value="M" [(ngModel)]="autorActual.genero"
+                    (ngModelChange)="limpiarMensajeValidacion()">
+                  <span>Masculino</span>
+                </label>
+                <label class="gender-option">
+                  <input type="radio" name="generoAutor" value="F" [(ngModel)]="autorActual.genero"
+                    (ngModelChange)="limpiarMensajeValidacion()">
+                  <span>Femenino</span>
+                </label>
+              </div>
+            </fieldset>
+          </div>
+        </div>
+        <footer class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            {{ guardando ? 'Guardando...' : (modoEdicion ? 'Modificar' : 'Guardar') }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN GUARDAR / MODIFICAR AUTOR (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar"
+  (click)="cancelarConfirmacionGuardar()" style="z-index: 2050">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-autor"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-guardar-autor"
+    aria-describedby="mensaje-confirmar-guardar-autor"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-person-check" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-autor">
+            {{ modoEdicion ? 'Modificar autor' : 'Registrar autor' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-guardar-autor" class="mb-0">
+          {{ modoEdicion ? '¿Seguro de modificar los datos del autor?' : '¿Seguro de guardar los datos del autor?' }}
+        </p>
+        <strong class="confirmation-autor">
+          {{ autorActual.ap }} {{ autorActual.am }} {{ autorActual.nombre }}
+        </strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarCambios()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN BAJA / HABILITAR AUTOR -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionEstado" (click)="cancelarCambioEstado()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-autor"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-estado-autor"
+    aria-describedby="mensaje-confirmar-estado-autor"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill" [class.confirmation-icon-success]="estadoNuevo === 1"
+          [class.confirmation-icon]="estadoNuevo === 0">
+          <i class="bi" [class.bi-person-check]="estadoNuevo === 1"
+            [class.bi-person-x]="estadoNuevo === 0" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-estado-autor">
+            {{ estadoNuevo === 1 ? 'Habilitar autor' : 'Dar de baja autor' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarCambioEstado()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-estado-autor" class="mb-0">
+          {{ estadoNuevo === 1 ? '¿Seguro que desea habilitar este autor?' : '¿Seguro que desea dar de baja este autor?' }}
+        </p>
+        <strong *ngIf="autorSeleccionadoEstado" class="confirmation-autor">
+          {{ autorSeleccionadoEstado.ap }} {{ autorSeleccionadoEstado.am }} {{ autorSeleccionadoEstado.nombre }}
+        </strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn" [class.modal-action-success]="estadoNuevo === 1"
+          [class.modal-action-danger]="estadoNuevo === 0" [disabled]="guardando"
+          (click)="ejecutarCambioEstado()">Aceptar</button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarCambioEstado()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- VER DETALLES DEL AUTOR -->
+<div class="modal-backdrop-custom details-backdrop" *ngIf="mostrarModalDetalles" (click)="cerrarModalDetalles()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-detalles-autor"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-detalles-autor"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content details-content" id="seccionImprimirAutor">
+      <header class="modal-header modal-header-custom details-header">
+        <span class="modal-brand-pill"><i class="bi bi-person-vcard" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Ficha</span>
+          <h2 class="modal-title" id="titulo-detalles-autor">Detalles del autor</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto no-imprimir"
+          aria-label="Cerrar" (click)="cerrarModalDetalles()"></button>
+      </header>
+
+      <div class="details-body" *ngIf="autorDetalles">
+        <div class="details-person">
+          <span class="details-avatar"><i class="bi bi-person-fill" aria-hidden="true"></i></span>
+          <div class="details-person-info">
+            <h3>{{ autorDetalles.ap }} {{ autorDetalles.am }} {{ autorDetalles.nombre }}</h3>
+            <span class="details-status"
+              [class.status-active]="autorDetalles.estado === 1"
+              [class.status-inactive]="autorDetalles.estado === 0">
+              {{ autorDetalles.estado === 1 ? 'Activo' : (autorDetalles.estado === 0 ? 'Dado de baja' : 'Estado no especificado') }}
+            </span>
+          </div>
+        </div>
+        <div class="details-list">
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-person-lines-fill" aria-hidden="true"></i>Apellidos y nombres</span>
+            <span class="details-value">{{ autorDetalles.ap }} {{ autorDetalles.am }} {{ autorDetalles.nombre }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-gender-ambiguous" aria-hidden="true"></i>Género</span>
+            <span class="details-value">
+              {{ autorDetalles.genero === 'M' ? 'Masculino' : (autorDetalles.genero === 'F' ? 'Femenino' : 'No especificado') }}
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom details-footer no-imprimir">
+        <button type="button" class="btn modal-action-primary" (click)="imprimirDetalles()">
+          <i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cerrarModalDetalles()">Cerrar</button>
+      </footer>
+    </div>
+  </section>
+</div>

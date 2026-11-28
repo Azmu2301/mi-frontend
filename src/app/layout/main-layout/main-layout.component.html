@@ -1,0 +1,156 @@
+<div class="window-wrapper container-fluid p-0" [ngStyle]="{
+  '--sidebar-bg': currentTheme.sidebar,
+  '--sidebar-accent': currentTheme.accent,
+  '--header-bg': currentTheme.header,
+  '--page-bg': currentTheme.bg,
+  '--card-bg': currentTheme.card,
+  '--text-color': currentTheme.text
+}">
+  <div class="app-container d-flex">
+    <aside class="sidebar d-flex flex-column" [class.collapsed]="sidebarCollapsed">
+      <div class="sidebar-top d-flex align-items-center">
+        <button class="toggle-btn btn" type="button" (click)="toggleSidebar()" aria-label="Toggle sidebar">
+          ☰
+        </button>
+
+        <div class="brand" *ngIf="!sidebarCollapsed">
+          <div class="brand-badge">
+            <img class="brand-logo" src="/img/Biblioteca_logo.png" alt="Logo biblioteca" />
+          </div>
+          <div class="brand-text">
+            <strong>Biblioteca</strong>
+            <small>Panel</small>
+          </div>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav d-flex flex-column">
+        <div class="nav-group d-flex flex-column" *ngFor="let group of menuGroups">
+          <button type="button" class="nav-group-toggle btn d-flex align-items-center" (click)="toggleGroup(group)">
+            <span class="nav-icon">
+              <img class="nav-item-icon" src="/img/ajustes.png" alt="Ajustes" />
+            </span>
+            <span class="nav-label" *ngIf="!sidebarCollapsed">{{ group.nombre }}</span>
+            <span class="nav-chevron" *ngIf="!sidebarCollapsed">{{ group.expanded ? '▾' : '▸' }}</span>
+          </button>
+
+          <!-- Itera sobre los procesos -->
+          <div class="nav-subitems" *ngIf="group.expanded && !sidebarCollapsed">
+            <a class="nav-subitem" *ngFor="let proceso of group.procesos" [routerLink]="proceso.enlace"
+              routerLinkActive="activo">
+              {{ proceso.nombre }}
+            </a>
+          </div>
+        </div>
+      </nav>
+
+    </aside>
+
+    <div class="right-panel d-flex flex-column">
+      <header class="top-header d-flex align-items-center">
+        <div class="header-date">
+          {{ fechaLiteral }}
+        </div>
+
+        <div class="user-controls d-flex align-items-center">
+
+          <!-- El combobox -->
+          <select class="roles-dropdown form-select" aria-label="Seleccionar rol" *ngIf="estaConectado"
+            (change)="onCambioDeRol($event)">
+            <option *ngFor="let rol of rolesUsuario" [value]="rol.codr">
+              {{ rol.nombre }}
+            </option>
+          </select>
+
+          <div class="user-icon-wrapper" #userMenuWrapper>
+            <button type="button" class="user-button btn" (click)="toggleMenuUsuario()">
+              <img class="popup-user-image"
+                [src]="urlBackendFotos + (fotoUsuario || 'usuario_default.png') + '?v=' + versionFotoUsuario"
+                alt="Usuario" />
+            </button>
+
+            <div class="user-popup shadow-lg border-0" *ngIf="mostrarMenuUsuario">
+              <div class="popup-content">
+                <div class="photo-section">
+                  <div class="photo-container">
+                    <img class="popup-user-image"
+                      [src]="urlBackendFotos + (fotoUsuario || 'usuario_default.png') + '?v=' + versionFotoUsuario"
+                      alt="Usuario" />
+                    <button *ngIf="estaConectado" type="button" class="change-photo-btn"
+                      (click)="abrirModalFoto()">Cambiar foto</button>
+                  </div>
+                </div>
+                <div class="name-section">
+                  <span class="user-name">{{ nombreUsuario }}</span>
+                </div>
+              </div>
+
+              <div class="popup-footer">
+                <button class="btn-conexion btn" (click)="accionConexion()">
+                  {{ estaConectado ? 'Desconectar' : 'Conectarse' }}
+                </button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </header>
+
+      <main class="area-2-content">
+        <!-- Cargar los otros componentes -->
+        <router-outlet></router-outlet>
+      </main>
+    </div>
+
+    <app-login *ngIf="mostrarLoginModal" (cerrarModal)="mostrarLoginModal = false">
+    </app-login>
+
+    <ng-container *ngIf="mostrarModalFoto">
+      <div class="photo-modal-overlay d-flex justify-content-center align-items-center">
+        <div class="photo-modal shadow-lg border-0 rounded-4" role="dialog" aria-modal="true"
+          aria-labelledby="modalFotoTitulo">
+          <div class="photo-modal-header d-flex align-items-center">
+            <div class="photo-brand-pill">B</div>
+            <div>
+              <span class="photo-modal-eyebrow">Perfil</span>
+              <h2 id="modalFotoTitulo">Modificar foto</h2>
+            </div>
+          </div>
+
+          <div class="photo-modal-body">
+            <div class="photo-file-row">
+              <label for="nuevaFotoNombre" class="photo-file-label">Nueva foto</label>
+              <input id="nuevaFotoNombre" type="text" class="photo-file-name" [value]="archivoSeleccionado?.name || ''"
+                placeholder="Ningún archivo seleccionado" readonly />
+              <button type="button" class="btn photo-btn-secondary" (click)="fotoInput.click()">
+                Examinar
+              </button>
+              <input #fotoInput type="file" class="d-none" accept="image/png, image/jpeg, image/jpg"
+                (change)="onArchivoSeleccionado($event)" />
+            </div>
+            <div class="alert mb-0 mt-2 py-1 px-2 small lh-sm text-center"
+              [class.alert-danger]="tipoMensajeFoto === 'error'" [class.alert-success]="tipoMensajeFoto === 'success'"
+              *ngIf="mensajeFoto" [attr.role]="tipoMensajeFoto === 'error' ? 'alert' : 'status'" aria-live="polite">
+              {{ mensajeFoto }}
+            </div>
+          </div>
+
+          <div class="photo-modal-footer">
+            <button type="button" class="btn photo-btn-primary" (click)="guardarNuevaFoto()">
+              Modificar
+            </button>
+            <button type="button" class="btn photo-btn-secondary" (click)="cerrarModalFoto()">
+              Cancelar
+            </button>
+          </div>
+        </div>
+      </div>
+    </ng-container>
+
+    <div
+      class="alert alert-success position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+      *ngIf="mensajeFotoExito" role="status" aria-live="polite" style="z-index: 2100">
+      <span>{{ mensajeFotoExito }}</span>
+      <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeFotoExito()"></button>
+    </div>
+  </div>
+</div>

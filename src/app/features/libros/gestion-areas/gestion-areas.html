@@ -1,0 +1,269 @@
+<div class="areas-panel">
+  <div class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <h4 class="panel-title mb-0">Gestión Áreas</h4>
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nueva Área</span>
+    </button>
+  </div>
+
+  <div class="row g-3 align-items-end mb-3 filters-row">
+    <div class="col-md-4">
+      <label class="field-label" for="filtro-areas">Filtro</label>
+      <input
+        id="filtro-areas"
+        type="text"
+        class="form-control custom-input"
+        [(ngModel)]="filtroTexto"
+        (keyup.enter)="aplicarFiltros()"
+        placeholder="Buscar área..."
+      >
+    </div>
+
+    <div class="col-md-8 d-flex justify-content-center">
+      <div class="radio-group" role="group" aria-label="Filtrar por estado">
+        <label class="radio-option">
+          <input type="radio" name="estado-area" value="Activos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Activos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-area" value="Bajas" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Bajas</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-area" value="Todos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Todos</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive shadow-sm rounded-0" role="region" aria-label="Listado de áreas" tabindex="0">
+    <table class="table table-hover mb-0 align-middle areas-table">
+      <thead>
+        <tr>
+          <th class="text-start">Nombre del Área</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let area of areasPaginadas">
+          <td class="text-start fw-medium">{{ area.nombre }}</td>
+          <td class="text-center">
+            <span *ngIf="area.estado === 1" class="estado-icon estado-activo" title="Activo">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Activo</span>
+            </span>
+            <span *ngIf="area.estado === 0" class="estado-icon estado-baja" title="Baja">
+              <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Baja</span>
+            </span>
+          </td>
+          <td class="text-center">
+            <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(area)"
+              aria-label="Modificar área">
+              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="area.estado === 1" class="btn btn-action btn-delete" type="button"
+              (click)="confirmarCambioEstado(area, 0)" aria-label="Dar de baja área">
+              <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="area.estado === 0" class="btn btn-action btn-enable" type="button"
+              (click)="confirmarCambioEstado(area, 1)" aria-label="Habilitar área">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="areasPaginadas.length === 0">
+          <td class="empty-state" colspan="5" role="status">No se encontraron áreas con los filtros seleccionados.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-center mt-3 pagination-wrap">
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+      (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
+    <button class="btn btn-pagination page-number" *ngFor="let num of paginasArray" type="button"
+      [class.active]="num === paginaActual" [attr.aria-current]="num === paginaActual ? 'page' : null"
+      (click)="cambiarPagina(num)">
+      {{ num }}
+    </button>
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+      (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+      <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
+
+<div
+  class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'"
+  [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast"
+  role="status"
+  aria-live="polite"
+  style="z-index: 2100"
+>
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- ADICIONAR / MODIFICAR ÁREA -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-area"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-area"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill"><i class="bi bi-diagram-3" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Áreas</span>
+          <h2 class="modal-title" id="titulo-modal-area">
+            {{ modoEdicion ? 'Modificar datos del área' : 'Adicionar nueva área' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cerrarModal()"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom">
+          <div class="form-validation-message" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+          <div class="area-field">
+            <label class="form-label" for="nombre-area">
+              Nombre del Área: <span class="required-mark">*</span>
+            </label>
+            <input
+              id="nombre-area"
+              name="nombreArea"
+              type="text"
+              class="form-control modal-input"
+              [(ngModel)]="areaActual.nombre"
+              (ngModelChange)="limpiarMensajeValidacion()"
+              autocomplete="off"
+              maxlength="40"
+              required
+            >
+          </div>
+        </div>
+        <footer class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            {{ guardando ? 'Guardando...' : (modoEdicion ? 'Modificar' : 'Guardar') }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN GUARDAR / MODIFICAR ÁREA (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar"
+  (click)="cancelarConfirmacionGuardar()" style="z-index: 2050">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-area"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-guardar-area"
+    aria-describedby="mensaje-confirmar-guardar-area"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-area">
+            {{ modoEdicion ? 'Modificar área' : 'Registrar área' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-guardar-area" class="mb-0">
+          {{ modoEdicion ? '¿Seguro de modificar los datos del área?' : '¿Seguro de guardar los datos del área?' }}
+        </p>
+        <strong class="confirmation-area">{{ areaActual.nombre }}</strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarCambios()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN BAJA / HABILITAR ÁREA -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionEstado" (click)="cancelarCambioEstado()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-area"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-estado-area"
+    aria-describedby="mensaje-confirmar-estado-area"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill" [class.confirmation-icon-success]="estadoNuevo === 1"
+          [class.confirmation-icon]="estadoNuevo === 0">
+          <i class="bi" [class.bi-arrow-counterclockwise]="estadoNuevo === 1"
+            [class.bi-trash3]="estadoNuevo === 0" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-estado-area">
+            {{ estadoNuevo === 1 ? 'Habilitar área' : 'Dar de baja área' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarCambioEstado()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-estado-area" class="mb-0">
+          {{ estadoNuevo === 1 ? '¿Seguro que desea habilitar esta área?' : '¿Seguro que desea dar de baja esta área?' }}
+        </p>
+        <strong *ngIf="areaSeleccionadaEstado" class="confirmation-area">
+          {{ areaSeleccionadaEstado.nombre }}
+        </strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn" [class.modal-action-success]="estadoNuevo === 1"
+          [class.modal-action-danger]="estadoNuevo === 0" [disabled]="guardando"
+          (click)="ejecutarCambioEstado()">
+          Aceptar
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarCambioEstado()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>

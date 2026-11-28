@@ -1,0 +1,38 @@
+<div class="modal-overlay d-flex justify-content-center align-items-center" (click)="onCerrarFondo($event)">
+  <div class="login-modal shadow-lg border-0 rounded-4" role="dialog" aria-modal="true" aria-labelledby="login-title">
+    <div class="modal-header d-flex align-items-center">
+      <div class="brand-pill">B</div>
+      <div>
+        <span class="modal-eyebrow">Acceso</span>
+        <h2 id="login-title">Conexión al sistema</h2>
+      </div>
+    </div>
+
+    <form id="login-form" class="modal-body d-flex flex-column gap-3" (ngSubmit)="onAceptar()">
+      <div class="form-row row g-3 align-items-center">
+        <label class="col-12 col-sm-4 mb-0" for="usuario">Usuario</label>
+        <div class="input-wrapper col-12 col-sm-8">
+          <input class="form-control" type="text" id="usuario" name="usuario" [(ngModel)]="usuario" (ngModelChange)="errorUsuario = false" (input)="limpiarMensajeError()" placeholder="Ingrese su usuario" />
+          <span class="error-text" *ngIf="errorUsuario">* Requiere un usuario</span>
+        </div>
+      </div>
+
+      <div class="form-row row g-3 align-items-center">
+        <label class="col-12 col-sm-4 mb-0" for="password">Contraseña</label>
+        <div class="input-wrapper col-12 col-sm-8">
+          <input class="form-control" type="password" id="password" name="password" [(ngModel)]="password" (ngModelChange)="errorPassword = false" (input)="limpiarMensajeError()" placeholder="Ingrese su contraseña" />
+          <span class="error-text" *ngIf="errorPassword">* Requiere una contraseña</span>
+        </div>
+      </div>
+
+      <div class="login-error" *ngIf="mensajeError" role="alert">
+        {{ mensajeError }}
+      </div>
+
+      <div class="modal-footer d-flex justify-content-center align-items-center">
+        <button class="btn-primary btn" type="submit">Aceptar</button>
+        <button class="btn-secondary btn" type="button" (click)="onCancelar()">Cancelar</button>
+      </div>
+    </form>
+  </div>
+</div>

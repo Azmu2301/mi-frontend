@@ -1,0 +1,201 @@
+<div class="bienvenido-panel">
+  <!-- HERO / PORTADA -->
+  <section class="hero-card shadow-sm">
+    <div class="hero-copy">
+      <span class="hero-eyebrow">
+        <i class="bi bi-mortarboard-fill me-1" aria-hidden="true"></i>
+        Universidad Autónoma "Juan Misael Saracho" · Tarija
+      </span>
+      <h1 class="hero-title">Bienvenido a la Biblioteca Universitaria</h1>
+      <p class="hero-subtitle">
+        Espacio de apoyo académico, investigación y acceso abierto al conocimiento. Explora nuestro catálogo
+        de textos físicos y documentos digitales en cualquier momento.
+      </p>
+      <div class="hero-actions">
+        <a routerLink="/busqueda-ejemplares/lista" class="btn btn-light btn-hero-primary">
+          <i class="bi bi-search me-2" aria-hidden="true"></i>
+          Explorar catálogo digital
+        </a>
+        <a href="#ubicacion-uajms" class="btn btn-outline-light btn-hero-secondary">
+          <i class="bi bi-geo-alt-fill me-1" aria-hidden="true"></i>
+          Ver ubicación
+        </a>
+      </div>
+    </div>
+    <div class="hero-icon-wrap" aria-hidden="true">
+      <i class="bi bi-journals"></i>
+    </div>
+  </section>
+
+  <!-- INFORMACIÓN GENERAL -->
+  <section class="info-section">
+    <header class="section-heading">
+      <span class="section-icon"><i class="bi bi-info-circle-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="section-title">Información General</h2>
+        <p class="section-subtitle">Servicios disponibles y horarios de atención al público</p>
+      </div>
+    </header>
+
+    <div class="row g-3 mb-3">
+      <div class="col-md-4" *ngFor="let servicio of servicios">
+        <article class="content-card service-card h-100">
+          <span class="card-badge-icon">
+            <i class="bi" [ngClass]="servicio.icono" aria-hidden="true"></i>
+          </span>
+          <h3 class="card-title">{{ servicio.titulo }}</h3>
+          <p class="card-text mb-0">{{ servicio.descripcion }}</p>
+        </article>
+      </div>
+    </div>
+
+    <div class="content-card schedule-card">
+      <div class="row g-3 align-items-center">
+        <div class="col-lg-4">
+          <div class="schedule-lead">
+            <i class="bi bi-clock-fill" aria-hidden="true"></i>
+            <div>
+              <h3 class="card-title mb-1">Horarios de Atención</h3>
+              <p class="card-text mb-0">Atención presencial para estudiantes, docentes e investigadores.</p>
+            </div>
+          </div>
+        </div>
+        <div class="col-lg-8">
+          <div class="row g-2">
+            <div class="col-sm-4" *ngFor="let h of horarios">
+              <div class="schedule-pill">
+                <strong>{{ h.dias }}</strong>
+                <span>{{ h.hora }}</span>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- QUIÉNES SOMOS -->
+  <section class="info-section">
+    <header class="section-heading">
+      <span class="section-icon"><i class="bi bi-people-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="section-title">Quiénes Somos</h2>
+        <p class="section-subtitle">Nuestra identidad al servicio de la comunidad universitaria</p>
+      </div>
+    </header>
+
+    <article class="content-card about-card">
+      <p>
+        La <strong>Biblioteca de la Universidad Autónoma "Juan Misael Saracho" (UAJMS)</strong> es la unidad
+        académica encargada de gestionar, preservar y difundir el acervo bibliográfico y documental que respalda
+        la formación profesional, la docencia y la investigación científica en el departamento de Tarija.
+      </p>
+      <p class="mb-0">
+        A través de este sistema integrado de gestión bibliotecaria, ponemos a disposición de toda la comunidad
+        un acceso ágil al inventario de ejemplares físicos y a nuestra colección digital de libre consulta,
+        fomentando el aprendizaje continuo y el uso responsable de la información.
+      </p>
+    </article>
+  </section>
+
+  <!-- MISIÓN Y VISIÓN -->
+  <section class="info-section">
+    <div class="row g-3">
+      <div class="col-md-6">
+        <article class="content-card mv-card h-100">
+          <div class="mv-header">
+            <span class="card-badge-icon mv-icon-mision">
+              <i class="bi bi-bullseye" aria-hidden="true"></i>
+            </span>
+            <h2 class="section-title mb-0">Misión</h2>
+          </div>
+          <p class="card-text mb-0">
+            Brindar servicios bibliotecarios y de información científica, técnica y cultural de calidad,
+            oportunos y accesibles para estudiantes, docentes, investigadores y la sociedad tarijeña,
+            apoyando los procesos de enseñanza-aprendizaje e investigación con recursos físicos y digitales
+            actualizados.
+          </p>
+        </article>
+      </div>
+
+      <div class="col-md-6">
+        <article class="content-card mv-card h-100">
+          <div class="mv-header">
+            <span class="card-badge-icon mv-icon-vision">
+              <i class="bi bi-eye-fill" aria-hidden="true"></i>
+            </span>
+            <h2 class="section-title mb-0">Visión</h2>
+          </div>
+          <p class="card-text mb-0">
+            Consolidarnos como un centro de recursos para el aprendizaje y la investigación referente en la
+            región y el país, reconocido por su innovación tecnológica, la preservación digital del
+            conocimiento universitario y la excelencia en la atención a sus usuarios.
+          </p>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- UBICACIÓN: UAJMS TARIJA -->
+  <section class="info-section" id="ubicacion-uajms">
+    <header class="section-heading">
+      <span class="section-icon"><i class="bi bi-geo-alt-fill" aria-hidden="true"></i></span>
+      <div>
+        <h2 class="section-title">Ubicación</h2>
+        <p class="section-subtitle">Campus Universitario "El Tejar" — UAJMS, Tarija</p>
+      </div>
+    </header>
+
+    <div class="content-card location-card">
+      <div class="row g-4 align-items-stretch">
+        <div class="col-lg-5 d-flex flex-column justify-content-between">
+          <div>
+            <h3 class="location-title">Universidad Autónoma "Juan Misael Saracho"</h3>
+            <ul class="location-list">
+              <li>
+                <i class="bi bi-building" aria-hidden="true"></i>
+                <span><strong>Campus:</strong> Campus Universitario El Tejar, Biblioteca Central</span>
+              </li>
+              <li>
+                <i class="bi bi-signpost-split-fill" aria-hidden="true"></i>
+                <span><strong>Dirección:</strong> Av. Víctor Paz Estenssoro, Zona El Tejar</span>
+              </li>
+              <li>
+                <i class="bi bi-pin-map-fill" aria-hidden="true"></i>
+                <span><strong>Ciudad:</strong> Tarija, Bolivia</span>
+              </li>
+              <li>
+                <i class="bi bi-envelope-fill" aria-hidden="true"></i>
+                <span><strong>Correo:</strong> biblioteca&#64;uajms.edu.bo</span>
+              </li>
+            </ul>
+          </div>
+
+          <div class="mt-3">
+            <a
+              href="https://www.google.com/maps/search/?api=1&query=Universidad+Autonoma+Juan+Misael+Saracho+Tarija+Bolivia"
+              target="_blank"
+              rel="noopener noreferrer"
+              class="btn btn-primary btn-maps"
+            >
+              <i class="bi bi-box-arrow-up-right me-2" aria-hidden="true"></i>
+              Abrir en Google Maps
+            </a>
+          </div>
+        </div>
+
+        <div class="col-lg-7">
+          <div class="map-frame-wrap">
+            <iframe
+              title="Mapa de ubicación de la Universidad Autónoma Juan Misael Saracho en Tarija"
+              src="https://maps.google.com/maps?q=Universidad%20Autonoma%20Juan%20Misael%20Saracho%20Tarija%20Bolivia&t=&z=16&ie=UTF8&iwloc=&output=embed"
+              loading="lazy"
+              referrerpolicy="no-referrer-when-downgrade"
+              allowfullscreen
+            ></iframe>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,218 @@
+<div class="menus-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite"
+    style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Gestión de Menús</h4>
+    <button type="button" class="btn btn-success btn-nuevo" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo menú</span>
+    </button>
+  </header>
+
+  <section class="menus-list-section">
+    <div class="row g-3 align-items-end filters-row">
+      <div class="col-md-5">
+        <label class="field-label" for="filtro-nombre-menu">Buscar menú</label>
+        <input id="filtro-nombre-menu" type="text" class="form-control custom-input"
+          placeholder="Buscar..." [(ngModel)]="filtroNombre" (keyup.enter)="aplicarFiltros()">
+      </div>
+
+      <div class="col-md-7 status-filter-column">
+        <div class="radio-group" role="group" aria-label="Filtrar menús por estado">
+          <label class="radio-option" for="radMenuActivos">
+            <input class="form-check-input" type="radio" name="estadoMenu" id="radMenuActivos"
+              value="activos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Activos</span>
+          </label>
+          <label class="radio-option" for="radMenuBajas">
+            <input class="form-check-input" type="radio" name="estadoMenu" id="radMenuBajas"
+              value="bajas" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Bajas</span>
+          </label>
+          <label class="radio-option" for="radMenuTodos">
+            <input class="form-check-input" type="radio" name="estadoMenu" id="radMenuTodos"
+              value="todos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+            <span>Todos</span>
+          </label>
+        </div>
+      </div>
+    </div>
+
+    <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Menús registrados"
+      tabindex="0">
+      <table class="table table-hover mb-0 align-middle menus-table text-center">
+        <thead>
+          <tr>
+            <th>Nombre del menú</th>
+            <th>Estado</th>
+            <th>M</th>
+            <th>B</th>
+            <th>H</th>
+          </tr>
+        </thead>
+        <tbody>
+          <tr *ngFor="let menu of menusPaginados">
+            <td class="text-start menu-name">
+              {{ menu.nombre }}
+            </td>
+            <td>
+              <span class="estado-icon estado-activo" *ngIf="menu.estado === 1" title="Activo">
+                <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              </span>
+              <span class="estado-icon estado-baja" *ngIf="menu.estado === 0" title="Baja">
+                <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              </span>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-edit" (click)="abrirModalEditar(menu)"
+                [attr.aria-label]="'Modificar menú ' + menu.nombre" title="Modificar menú">
+                <i class="bi bi-pencil-square" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-delete" [disabled]="menu.estado === 0"
+                (click)="abrirModalEliminar(menu)" [attr.aria-label]="'Eliminar menú ' + menu.nombre"
+                title="Eliminar menú">
+                <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+              </button>
+            </td>
+            <td>
+              <button type="button" class="btn btn-action btn-enable" [disabled]="menu.estado === 1"
+                (click)="abrirModalHabilitar(menu)" [attr.aria-label]="'Habilitar menú ' + menu.nombre"
+                title="Habilitar menú">
+                <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+              </button>
+            </td>
+          </tr>
+
+          <tr *ngIf="menusPaginados.length === 0">
+            <td colspan="5" class="empty-state" role="status">
+              No se encontraron menús registrados.
+            </td>
+          </tr>
+        </tbody>
+      </table>
+    </div>
+
+    <div class="d-flex justify-content-center pagination-wrap">
+      <button class="btn btn-pagination" type="button" aria-label="Página anterior"
+        [disabled]="paginaActual === 1" (click)="cambiarPagina(paginaActual - 1)">
+        <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+      </button>
+      <button *ngFor="let pag of paginasArray" class="btn btn-pagination page-number" type="button"
+        [class.active]="paginaActual === pag" (click)="cambiarPagina(pag)">
+        {{ pag }}
+      </button>
+      <button class="btn btn-pagination" type="button" aria-label="Página siguiente"
+        [disabled]="paginaActual === totalPaginas" (click)="cambiarPagina(paginaActual + 1)">
+        <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+      </button>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL ADICIONAR / MODIFICAR MENÚ -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModalFormulario" (click)="cerrarModalFormulario()">
+  <section class="modal-dialog modal-dialog-centered modal-nuevo-menu" role="dialog"
+    aria-modal="true" aria-labelledby="menu-form-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill">B</span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Menús</span>
+          <h2 class="modal-title" id="menu-form-title">
+            {{ modoEdicion ? 'Modificar Datos del Menú' : 'Adicionar Nuevo Menú' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="procesando" (click)="cerrarModalFormulario()"></button>
+      </header>
+
+      <div class="modal-body modal-body-custom">
+        <div class="alert alert-danger d-flex align-items-center gap-2 py-2 px-3 mb-3 small"
+          *ngIf="mensajeValidacionMenu" role="alert" aria-live="assertive">
+          <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+          <span>{{ mensajeValidacionMenu }}</span>
+        </div>
+
+        <div class="modal-fields">
+          <div class="form-line">
+            <label class="form-label" for="nombre-menu-form">Nombre del Menú:</label>
+            <input id="nombre-menu-form" type="text" class="form-control modal-input" maxlength="40"
+              [(ngModel)]="menuForm.nombre" (ngModelChange)="limpiarMensajeValidacionMenu()"
+              (keyup.enter)="solicitarConfirmacionFormulario()">
+          </div>
+        </div>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom justify-content-center menu-modal-footer">
+        <button type="button" class="btn modal-action-primary" (click)="solicitarConfirmacionFormulario()"
+          [disabled]="procesando">
+          {{ modoEdicion ? 'Modificar' : 'Guardar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cerrarModalFormulario()"
+          [disabled]="procesando">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL DE CONFIRMACIÓN -->
+<div class="modal-backdrop-custom confirmation-backdrop" *ngIf="mostrarModalConfirmacion"
+  (click)="cancelarConfirmacion()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-menu" role="alertdialog"
+    aria-modal="true" aria-labelledby="menu-confirmation-title"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon"
+          [class.confirmation-icon-success]="accionPendiente === 'habilitar'">
+          <i class="bi"
+            [ngClass]="accionPendiente === 'habilitar' ? 'bi-check-circle' : (accionPendiente === 'eliminar' ? 'bi-trash3' : 'bi-question-circle')"
+            aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="menu-confirmation-title">Confirmar acción</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="procesando" (click)="cancelarConfirmacion()"></button>
+      </header>
+
+      <div class="confirmation-body">
+        <p class="mb-0">{{ mensajeConfirmacion }}</p>
+        <strong *ngIf="menuSeleccionadoAccion" class="d-block mt-1">
+          {{ menuSeleccionadoAccion.nombre }}
+        </strong>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn"
+          [ngClass]="accionPendiente === 'eliminar' ? 'modal-action-danger' : (accionPendiente === 'habilitar' ? 'modal-action-success' : 'modal-action-primary')"
+          [disabled]="procesando" (click)="confirmarAccion()">
+          <i class="bi me-1"
+            [ngClass]="accionPendiente === 'eliminar' ? 'bi-trash3' : 'bi-check-circle'"
+            aria-hidden="true"></i>
+          {{ procesando ? 'Procesando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="procesando"
+          (click)="cancelarConfirmacion()">
+          Cancelar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

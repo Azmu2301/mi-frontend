@@ -1,0 +1,188 @@
+<div class="rolusu-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite"
+    style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Asignación Roles a Usuario</h4>
+    <span class="selected-badge" *ngIf="usuarioSeleccionado">
+      Usuario activo: <strong>{{ usuarioSeleccionado.nombreCompleto }} ({{ usuarioSeleccionado.login }})</strong>
+    </span>
+  </header>
+
+  <div class="dual-lists-grid">
+    <!-- ========================================== -->
+    <!-- COLUMNA IZQUIERDA: LISTA DE USUARIOS       -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Usuarios</h5>
+
+      <div class="filters-row">
+        <div class="filter-box-full">
+          <label class="field-label" for="filtro-usuario">Filtro:</label>
+          <input id="filtro-usuario" type="text" class="form-control custom-input"
+            placeholder="Buscar usuario y presionar Enter..."
+            [(ngModel)]="filtroUsuario" (keyup.enter)="aplicarFiltroUsuarios()">
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Usuarios" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE USUARIOS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let usu of usuariosPaginados"
+                [class.row-selected]="usuarioSeleccionado?.login === usu.login"
+                (click)="seleccionarUsuario(usu)"
+                style="cursor: pointer;">
+              <td>
+                <input class="form-check-input selector-input" type="radio"
+                  name="usuarioRadio"
+                  [checked]="usuarioSeleccionado?.login === usu.login"
+                  (change)="seleccionarUsuario(usu)"
+                  (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'Seleccionar usuario ' + usu.nombreCompleto">
+              </td>
+              <td class="text-start item-name">
+                {{ usu.nombreCompleto }}
+                <span class="text-muted small ms-1">({{ usu.login }})</span>
+              </td>
+            </tr>
+
+            <tr *ngIf="usuariosPaginados.length === 0">
+              <td colspan="2" class="empty-state" role="status">
+                No se encontraron usuarios activos.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior usuarios"
+          [disabled]="paginaUsuario === 1" (click)="cambiarPaginaUsuario(paginaUsuario - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasUsuarioArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaUsuario === pag" (click)="cambiarPaginaUsuario(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente usuarios"
+          [disabled]="paginaUsuario === totalPaginasUsuario" (click)="cambiarPaginaUsuario(paginaUsuario + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- COLUMNA DERECHA: LISTA DE ROLES            -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Roles</h5>
+
+      <div class="filters-row filters-row-right">
+        <div class="filter-box-input">
+          <label class="field-label" for="filtro-rol">Filtro:</label>
+          <input id="filtro-rol" type="text" class="form-control custom-input"
+            placeholder="Buscar rol y presionar Enter..."
+            [disabled]="!usuarioSeleccionado"
+            [(ngModel)]="filtroRol" (keyup.enter)="aplicarFiltroRoles()">
+        </div>
+
+        <div class="radio-group" role="group" aria-label="Filtrar roles por asignación">
+          <label class="radio-option" for="radRolUsuTodos">
+            <input class="form-check-input" type="radio" name="filtroAsignacionRol" id="radRolUsuTodos"
+              value="todos" [disabled]="!usuarioSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroRoles()">
+            <span>Todos</span>
+          </label>
+          <label class="radio-option" for="radRolUsuSi">
+            <input class="form-check-input" type="radio" name="filtroAsignacionRol" id="radRolUsuSi"
+              value="si" [disabled]="!usuarioSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroRoles()">
+            <span>SI asignados</span>
+          </label>
+          <label class="radio-option" for="radRolUsuNo">
+            <input class="form-check-input" type="radio" name="filtroAsignacionRol" id="radRolUsuNo"
+              value="no" [disabled]="!usuarioSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroRoles()">
+            <span>NO Asignados</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Roles" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE ROLES</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!usuarioSeleccionado">
+              <td colspan="2" class="empty-state" role="status">
+                Seleccione un usuario de la lista izquierda para ver los roles.
+              </td>
+            </tr>
+
+            <tr *ngIf="usuarioSeleccionado && cargandoRoles">
+              <td colspan="2" class="empty-state" role="status">
+                Cargando roles...
+              </td>
+            </tr>
+
+            <ng-container *ngIf="usuarioSeleccionado && !cargandoRoles">
+              <tr *ngFor="let rol of rolesPaginados"
+                  [class.row-selected]="estaAsignado(rol.codr)">
+                <td>
+                  <input class="form-check-input selector-input" type="checkbox"
+                    [checked]="estaAsignado(rol.codr)"
+                    [disabled]="rol.codr !== undefined && procesandoIds.has(rol.codr)"
+                    (change)="toggleRol(rol, $event)"
+                    [attr.aria-label]="'Asignar rol ' + rol.nombre">
+                </td>
+                <td class="text-start item-name">
+                  {{ rol.nombre }}
+                </td>
+              </tr>
+
+              <tr *ngIf="rolesPaginados.length === 0">
+                <td colspan="2" class="empty-state" role="status">
+                  No se encontraron roles para este filtro.
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior roles"
+          [disabled]="paginaRol === 1" (click)="cambiarPaginaRol(paginaRol - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasRolArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaRol === pag" (click)="cambiarPaginaRol(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente roles"
+          [disabled]="paginaRol === totalPaginasRol" (click)="cambiarPaginaRol(paginaRol + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>

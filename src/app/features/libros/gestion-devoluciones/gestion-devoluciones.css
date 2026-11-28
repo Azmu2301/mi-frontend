@@ -1,0 +1,638 @@
+@import 'bootstrap-icons/font/bootstrap-icons.css';
+
+:host {
+  display: flex;
+  flex: 1;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+}
+
+.devoluciones-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 16px;
+  width: 100%;
+  height: 100%;
+  min-width: 0;
+  min-height: 0;
+  padding: 20px 24px;
+  overflow: auto;
+  border: 1px solid #cbced4;
+  background: rgba(255, 255, 255, 0.5);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.8);
+}
+
+.panel-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  min-height: 40px;
+}
+
+.panel-title {
+  color: #2d2d2d;
+  font-size: 1.05rem;
+  font-weight: 600;
+}
+
+.devoluciones-list-section,
+.devolucion-detail-section {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+}
+
+.devoluciones-list-section {
+  flex: 1 0 390px;
+  min-height: 360px;
+}
+
+.devolucion-detail-section {
+  flex: 0 0 250px;
+  padding: 12px 14px;
+  border: 1px solid #d9dfe6;
+  background: rgba(255, 255, 255, 0.55);
+}
+
+.filters-row {
+  flex: 0 0 auto;
+  flex-wrap: nowrap;
+  margin-bottom: 12px !important;
+}
+
+.field-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-bottom: 6px;
+  color: #2a2a2a;
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.custom-input {
+  height: 38px;
+  border: 1px solid #c7cbd2;
+  border-radius: 4px;
+  background: #f9f9f9;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.03);
+  color: #2a2a2a;
+}
+
+.custom-input:focus {
+  border-color: #9db8d8;
+  box-shadow: 0 0 0 0.15rem rgba(95, 142, 219, 0.12);
+}
+
+.status-filter-column {
+  display: flex;
+  align-items: center;
+  min-height: 38px;
+}
+
+.radio-group {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: clamp(8px, 1.2vw, 16px);
+  min-height: 38px;
+  width: 100%;
+}
+
+.radio-option {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  color: #2d2d2d;
+  font-size: 0.86rem;
+  font-weight: 500;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.radio-option input {
+  width: 15px;
+  height: 15px;
+  margin: 0;
+  accent-color: #3478d4;
+}
+
+.table-scroll,
+.detail-table-scroll {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  scrollbar-gutter: stable;
+}
+
+.devoluciones-table,
+.detail-table {
+  width: 100%;
+  border: 1px solid #d9dfe6;
+  background: rgba(255, 255, 255, 0.68);
+}
+
+.devoluciones-table {
+  min-width: 640px;
+  table-layout: fixed;
+}
+
+.detail-table {
+  min-width: 600px;
+}
+
+.devoluciones-table thead th,
+.detail-table thead th {
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  padding: 9px 8px;
+  border-bottom: 1px solid #d9dfe6;
+  background: #f1f4f8;
+  color: #3d3d3d;
+  font-size: 0.84rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.devoluciones-table tbody td,
+.detail-table tbody td {
+  padding: 9px 8px;
+  border-top: 1px solid #edf0f3;
+  background: rgba(255, 255, 255, 0.32);
+  color: #2f2f2f;
+  font-size: 0.84rem;
+}
+
+.devoluciones-table th:first-child,
+.devoluciones-table td:first-child {
+  width: 5%;
+}
+
+.devoluciones-table th:nth-child(2),
+.devoluciones-table td:nth-child(2) {
+  width: 11%;
+}
+
+.devoluciones-table th:nth-child(3),
+.devoluciones-table td:nth-child(3),
+.devoluciones-table th:nth-child(5),
+.devoluciones-table td:nth-child(5),
+.devoluciones-table th:nth-child(6),
+.devoluciones-table td:nth-child(6) {
+  width: 10%;
+}
+
+.devoluciones-table th:nth-child(4),
+.devoluciones-table td:nth-child(4) {
+  width: 25%;
+}
+
+.devoluciones-table th:nth-child(7),
+.devoluciones-table td:nth-child(7) {
+  width: 14%;
+}
+
+.devoluciones-table th:nth-child(8),
+.devoluciones-table td:nth-child(8) {
+  width: 15%;
+}
+
+.devoluciones-table tbody tr:hover td,
+.detail-table tbody tr:hover td {
+  background: #f4f8fd;
+}
+
+.table-row-selected td {
+  background: #edf4ff !important;
+}
+
+.select-prestamo-radio {
+  width: 17px;
+  height: 17px;
+  margin: 0;
+  border-color: #9ba9b9;
+  cursor: pointer;
+  accent-color: #3478d4;
+}
+
+.student-name {
+  display: block;
+  color: #2f3f53;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.student-name .bi {
+  color: #5483c2;
+}
+
+.loan-type-badge,
+.loan-status {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  padding: 4px 9px;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+.loan-type-home {
+  background: #f2edff;
+  color: #6741a5;
+}
+
+.status-active {
+  background: #e6f6ee;
+  color: #188451;
+}
+
+.status-inactive {
+  background: #fff0f0;
+  color: #b02a37;
+}
+
+.status-returned {
+  background: #e6f6ee;
+  color: #188451;
+}
+
+.empty-state {
+  padding: 24px 12px !important;
+  color: #68778a !important;
+  text-align: center;
+}
+
+.pagination-wrap {
+  flex: 0 0 auto;
+  gap: 8px;
+  margin: 10px 0 0 !important;
+}
+
+.btn-pagination {
+  min-width: 36px;
+  height: 36px;
+  padding: 0 10px;
+  border: 1px solid #cdd5dd;
+  border-radius: 4px;
+  background: #f8f9fb;
+  color: #3c4a5d;
+  font-weight: 700;
+}
+
+.btn-pagination.page-number {
+  padding: 0 12px;
+}
+
+.btn-pagination.active {
+  border-color: #a5b9da;
+  background: #e8eef7;
+  color: #1d4f9a;
+}
+
+.btn-pagination:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.detail-header {
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+  justify-content: space-between;
+  gap: 14px;
+  min-height: 48px;
+  margin-bottom: 8px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #dfe5ec;
+}
+
+.detail-heading {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-width: 0;
+}
+
+.detail-heading-icon {
+  display: grid;
+  flex: 0 0 38px;
+  width: 38px;
+  height: 38px;
+  place-items: center;
+  border: 1px solid #d6e5f8;
+  border-radius: 11px;
+  background: #eef4ff;
+  color: #2868bc;
+  font-size: 1.05rem;
+}
+
+.detail-title {
+  margin: 0 0 3px;
+  color: #2d2d2d;
+  font-size: 0.95rem;
+  font-weight: 700;
+}
+
+.detail-subtitle {
+  max-width: 500px;
+  margin: 0;
+  overflow: hidden;
+  color: #52647b;
+  font-size: 0.8rem;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.detail-count {
+  flex: 0 0 auto;
+  padding: 5px 10px;
+  border-radius: 999px;
+  background: #eef4ff;
+  color: #2868bc;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.detail-table-scroll {
+  max-height: 155px;
+}
+
+.return-checkbox {
+  width: 18px;
+  height: 18px;
+  margin: 0;
+  border-color: #9ba9b9;
+  accent-color: #3478d4;
+  cursor: pointer;
+}
+
+.detail-actions {
+  display: flex;
+  flex: 0 0 auto;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.btn-save-return {
+  min-height: 38px;
+  padding: 7px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: linear-gradient(135deg, #3b82f6, #6aa8ff);
+  box-shadow: 0 8px 16px rgba(59, 130, 246, 0.18);
+  color: #fff;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.btn-save-return:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3076e8, #5b9df5);
+  color: #fff;
+}
+
+.btn-save-return:disabled {
+  box-shadow: none;
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.toast-notification {
+  z-index: 2100;
+}
+
+.modal-backdrop-custom {
+  position: fixed;
+  inset: 0;
+  z-index: 2050;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 20px;
+  overflow-y: auto;
+  background: rgba(12, 23, 38, 0.58);
+  backdrop-filter: blur(3px);
+}
+
+.modal-confirmacion-devolucion {
+  width: min(460px, 100%);
+  max-width: 460px;
+  margin: auto;
+}
+
+.modal-confirmacion-devolucion .modal-content {
+  overflow: hidden;
+  border: 0;
+  border-radius: 20px;
+  background: #fff;
+  box-shadow: 0 20px 55px rgba(8, 22, 42, 0.25);
+}
+
+.modal-header-custom {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 78px;
+  padding: 13px 18px;
+  border: 0;
+  background: linear-gradient(135deg, #10233d 0%, #16376e 100%);
+  color: #fff;
+}
+
+.modal-brand-pill {
+  display: grid;
+  flex: 0 0 40px;
+  width: 40px;
+  height: 40px;
+  place-items: center;
+  border-radius: 12px;
+  background: linear-gradient(135deg, #3b82f6, #7ab6ff);
+  color: #fff;
+  font-size: 1.05rem;
+}
+
+.confirmation-icon {
+  background: linear-gradient(135deg, #3b82f6, #7ab6ff);
+}
+
+.modal-heading-copy {
+  min-width: 0;
+}
+
+.modal-eyebrow {
+  display: block;
+  margin-bottom: 2px;
+  color: rgba(255, 255, 255, 0.82);
+  font-size: 0.62rem;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.modal-header-custom .modal-title {
+  margin: 0;
+  color: #fff;
+  font-size: 1.08rem;
+  font-weight: 700;
+}
+
+.confirmation-body {
+  padding: 22px 24px 14px;
+  color: #314158;
+  font-size: 0.92rem;
+  text-align: center;
+}
+
+.modal-footer-custom {
+  display: flex;
+  justify-content: center;
+  gap: 14px;
+  padding: 8px 20px 18px;
+  border: 0;
+  background: #fff;
+}
+
+.modal-footer-custom .btn {
+  min-width: 120px;
+  min-height: 38px;
+  padding: 7px 15px;
+  border: 0;
+  border-radius: 9px;
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+.modal-action-primary {
+  background: linear-gradient(135deg, #3b82f6, #6aa8ff);
+  box-shadow: 0 10px 18px rgba(59, 130, 246, 0.22);
+  color: #fff;
+}
+
+.modal-action-primary:hover:not(:disabled) {
+  background: linear-gradient(135deg, #3076e8, #5b9df5);
+  color: #fff;
+}
+
+.modal-action-secondary {
+  background: #eef4ff;
+  color: #233a5e;
+}
+
+.modal-action-secondary:hover:not(:disabled) {
+  background: #e2ecfc;
+  color: #1b3153;
+}
+
+@media (max-width: 1100px) {
+  .filters-row {
+    flex-wrap: wrap;
+  }
+
+  .filters-row > .col-md-2,
+  .filters-row > .col-md-3 {
+    flex: 0 0 50%;
+    width: 50%;
+  }
+
+  .filters-row > .status-filter-column {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+
+  .status-filter-column .radio-group {
+    justify-content: flex-start;
+  }
+
+  .devoluciones-table th:nth-child(2),
+  .devoluciones-table td:nth-child(2) {
+    width: 10%;
+  }
+
+  .devoluciones-table th:nth-child(4),
+  .devoluciones-table td:nth-child(4) {
+    width: 26%;
+  }
+
+  .devoluciones-table th:nth-child(7),
+  .devoluciones-table td:nth-child(7) {
+    width: 14%;
+  }
+
+  .devoluciones-table th:nth-child(8),
+  .devoluciones-table td:nth-child(8) {
+    width: 15%;
+  }
+
+  .devoluciones-table thead th {
+    padding: 7px 2px;
+    font-size: 0.72rem;
+    white-space: normal;
+  }
+
+  .devoluciones-table tbody td {
+    padding: 7px 2px;
+    font-size: 0.72rem;
+  }
+}
+
+@media (max-width: 767.98px) {
+  .devoluciones-panel {
+    gap: 10px;
+    padding: 16px 12px;
+  }
+
+  .filters-row > .col-md-2,
+  .filters-row > .col-md-3 {
+    flex: 0 0 100%;
+    width: 100%;
+  }
+
+  .devoluciones-list-section {
+    flex-basis: 430px;
+    min-height: 430px;
+  }
+
+  .devolucion-detail-section {
+    flex-basis: 250px;
+  }
+
+  .modal-backdrop-custom {
+    align-items: flex-start;
+    padding: 12px;
+  }
+
+  .modal-header-custom {
+    min-height: 72px;
+    padding: 10px 12px;
+  }
+
+  .modal-footer-custom {
+    gap: 10px;
+    padding: 8px 12px 12px;
+  }
+
+  .modal-footer-custom .btn {
+    min-width: 0;
+    flex: 1 1 50%;
+  }
+}
+
+@media (max-width: 520px) {
+  .detail-header {
+    align-items: flex-start;
+  }
+
+  .detail-subtitle {
+    max-width: 62vw;
+  }
+
+  .detail-actions .btn-save-return {
+    width: 100%;
+  }
+}

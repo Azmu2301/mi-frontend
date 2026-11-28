@@ -1,0 +1,278 @@
+<div class="tipos-panel">
+  <div class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <h4 class="panel-title mb-0">Gestión Tipos de Material</h4>
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo Tipo</span>
+    </button>
+  </div>
+
+  <div class="row g-3 align-items-end mb-3 filters-row">
+    <div class="col-md-4">
+      <label class="field-label" for="filtro-tipos">Filtro</label>
+      <input
+        id="filtro-tipos"
+        type="text"
+        class="form-control custom-input"
+        [(ngModel)]="filtroTexto"
+        (keyup.enter)="aplicarFiltros()"
+        placeholder="Buscar tipo..."
+      >
+    </div>
+
+    <div class="col-md-8 d-flex justify-content-center">
+      <div class="radio-group" role="group" aria-label="Filtrar por estado">
+        <label class="radio-option">
+          <input type="radio" name="estado-tipo" value="Activos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Activos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-tipo" value="Bajas" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Bajas</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-tipo" value="Todos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Todos</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <div class="table-responsive shadow-sm rounded-0" role="region" aria-label="Listado de tipos de material" tabindex="0">
+    <table class="table table-hover mb-0 align-middle tipos-table">
+      <thead>
+        <tr>
+          <th class="text-start">Nombre del Tipo</th>
+          <th class="text-center">Documento</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let tipo of tiposPaginados">
+          <td class="text-start fw-medium">{{ tipo.nombre }}</td>
+          <td class="text-center">{{ tipo.sw === 1 ? 'Sí' : 'No' }}</td>
+          <td class="text-center">
+            <span *ngIf="tipo.estado === 1" class="estado-icon estado-activo" title="Activo">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Activo</span>
+            </span>
+            <span *ngIf="tipo.estado === 0" class="estado-icon estado-baja" title="Baja">
+              <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+              <span class="visually-hidden">Baja</span>
+            </span>
+          </td>
+          <td class="text-center">
+            <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(tipo)"
+              aria-label="Modificar tipo">
+              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="tipo.estado === 1" class="btn btn-action btn-delete" type="button"
+              (click)="confirmarCambioEstado(tipo, 0)" aria-label="Dar de baja tipo">
+              <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td class="text-center">
+            <button *ngIf="tipo.estado === 0" class="btn btn-action btn-enable" type="button"
+              (click)="confirmarCambioEstado(tipo, 1)" aria-label="Habilitar tipo">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="tiposPaginados.length === 0">
+          <td class="empty-state" colspan="6" role="status">No se encontraron tipos con los filtros seleccionados.</td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <div class="d-flex justify-content-center mt-3 pagination-wrap">
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+      (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
+    <button class="btn btn-pagination page-number" *ngFor="let num of paginasArray" type="button"
+      [class.active]="num === paginaActual" [attr.aria-current]="num === paginaActual ? 'page' : null"
+      (click)="cambiarPagina(num)">
+      {{ num }}
+    </button>
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+      (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+      <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
+
+<div
+  class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'"
+  [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast"
+  role="status"
+  aria-live="polite"
+  style="z-index: 2100"
+>
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- ADICIONAR / MODIFICAR TIPO -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-tipo"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="titulo-modal-tipo"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill"><i class="bi bi-bookmarks" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Tipos de material</span>
+          <h2 class="modal-title" id="titulo-modal-tipo">
+            {{ modoEdicion ? 'Modificar datos del tipo' : 'Adicionar nuevo tipo' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cerrarModal()"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom">
+          <div class="form-validation-message" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+          <div class="tipo-fields">
+            <div class="tipo-field">
+              <label class="form-label" for="nombre-tipo">
+                Nombre del Tipo: <span class="required-mark">*</span>
+              </label>
+              <input
+                id="nombre-tipo"
+                name="nombreTipo"
+                type="text"
+                class="form-control modal-input"
+                [(ngModel)]="tipoActual.nombre"
+                (ngModelChange)="limpiarMensajeValidacion()"
+                autocomplete="off"
+                maxlength="40"
+                required
+              >
+            </div>
+            <label class="document-option" for="tipo-con-documento">
+              <input id="tipo-con-documento" name="conDocumento" type="checkbox" [(ngModel)]="conDocumentoCheck"
+                (ngModelChange)="limpiarMensajeValidacion()">
+              <span>Requiere documento digital</span>
+            </label>
+          </div>
+        </div>
+        <footer class="modal-footer modal-footer-custom">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            {{ guardando ? 'Guardando...' : (modoEdicion ? 'Modificar' : 'Guardar') }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN GUARDAR / MODIFICAR TIPO (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar"
+  (click)="cancelarConfirmacionGuardar()" style="z-index: 2050">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-tipo"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-guardar-tipo"
+    aria-describedby="mensaje-confirmar-guardar-tipo"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-check2-circle" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-tipo">
+            {{ modoEdicion ? 'Modificar tipo' : 'Registrar tipo' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-guardar-tipo" class="mb-0">
+          {{ modoEdicion ? '¿Seguro de modificar los datos del tipo?' : '¿Seguro de guardar los datos del tipo?' }}
+        </p>
+        <strong class="confirmation-tipo">{{ tipoActual.nombre }}</strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarCambios()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN BAJA / HABILITAR TIPO -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionEstado" (click)="cancelarCambioEstado()">
+  <section
+    class="modal-dialog modal-dialog-centered modal-confirmacion-tipo"
+    role="alertdialog"
+    aria-modal="true"
+    aria-labelledby="titulo-confirmar-estado-tipo"
+    aria-describedby="mensaje-confirmar-estado-tipo"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill" [class.confirmation-icon-success]="estadoNuevo === 1"
+          [class.confirmation-icon]="estadoNuevo === 0">
+          <i class="bi" [class.bi-arrow-counterclockwise]="estadoNuevo === 1"
+            [class.bi-trash3]="estadoNuevo === 0" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-estado-tipo">
+            {{ estadoNuevo === 1 ? 'Habilitar tipo' : 'Dar de baja tipo' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar"
+          [disabled]="guardando" (click)="cancelarCambioEstado()"></button>
+      </header>
+      <div class="confirmation-body">
+        <p id="mensaje-confirmar-estado-tipo" class="mb-0">
+          {{ estadoNuevo === 1 ? '¿Seguro que desea habilitar este tipo?' : '¿Seguro que desea dar de baja este tipo?' }}
+        </p>
+        <strong *ngIf="tipoSeleccionadoEstado" class="confirmation-tipo">
+          {{ tipoSeleccionadoEstado.nombre }}
+        </strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer">
+        <button type="button" class="btn" [class.modal-action-success]="estadoNuevo === 1"
+          [class.modal-action-danger]="estadoNuevo === 0" [disabled]="guardando"
+          (click)="ejecutarCambioEstado()">
+          Aceptar
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarCambioEstado()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>

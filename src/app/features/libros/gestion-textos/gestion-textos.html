@@ -1,0 +1,490 @@
+<div class="textos-panel">
+  <!-- CABECERA -->
+  <div class="d-flex align-items-center justify-content-between mb-3 panel-header">
+    <div class="d-flex align-items-center gap-2 header-title-wrap">
+      <h4 class="panel-title mb-0">Gestión Textos</h4>
+    </div>
+    <button class="btn btn-success btn-nuevo" type="button" (click)="abrirModalNuevo()">
+      <i class="bi bi-plus-lg" aria-hidden="true"></i>
+      <span>Nuevo Texto</span>
+    </button>
+  </div>
+
+  <!-- FILTROS MÚLTIPLES (Pantalla B-10) -->
+  <div class="row g-3 align-items-end mb-3 filters-row">
+    <div class="col-md-2">
+      <label class="field-label" for="filtro-texto">Filtro</label>
+      <input id="filtro-texto" type="text" class="form-control custom-input" [(ngModel)]="filtroTexto"
+        (keyup.enter)="aplicarFiltros()" placeholder="Buscar título/autor...">
+    </div>
+
+    <div class="col-md-2">
+      <label class="field-label" for="filtro-editorial">Editorial</label>
+      <div class="select-wrap">
+        <select id="filtro-editorial" class="form-select custom-select" [(ngModel)]="filtroEditorial"
+          (change)="aplicarFiltros()">
+          <option [value]="-1">Todas las Editoriales</option>
+          <option *ngFor="let ed of editorialesCombo" [value]="ed.code">{{ ed.nombre }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="col-md-2">
+      <label class="field-label" for="filtro-area">Área</label>
+      <div class="select-wrap">
+        <select id="filtro-area" class="form-select custom-select" [(ngModel)]="filtroArea" (change)="aplicarFiltros()">
+          <option [value]="-1">Todas las Áreas</option>
+          <option *ngFor="let ar of areasCombo" [value]="ar.coda">{{ ar.nombre }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="col-md-2">
+      <label class="field-label" for="filtro-tipo">Tipos</label>
+      <div class="select-wrap">
+        <select id="filtro-tipo" class="form-select custom-select" [(ngModel)]="filtroTipo" (change)="aplicarFiltros()">
+          <option [value]="-1">Todos los Tipos</option>
+          <option *ngFor="let ti of tiposCombo" [value]="ti.codtipo">{{ ti.nombre }}</option>
+        </select>
+      </div>
+    </div>
+
+    <div class="col-md-4 d-flex justify-content-center">
+      <div class="radio-group" role="group" aria-label="Filtrar por estado">
+        <label class="radio-option">
+          <input type="radio" name="estado-texto" value="Activos" [(ngModel)]="filtroEstado"
+            (change)="aplicarFiltros()">
+          <span>Activos</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-texto" value="Bajas" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+          <span>Bajas</span>
+        </label>
+        <label class="radio-option">
+          <input type="radio" name="estado-texto" value="Todos" [(ngModel)]="filtroEstado" (change)="aplicarFiltros()">
+          <span>Todos</span>
+        </label>
+      </div>
+    </div>
+  </div>
+
+  <!-- TABLA DE TEXTOS -->
+  <div class="table-responsive shadow-sm rounded-0" role="region" aria-label="Listado de textos" tabindex="0">
+    <table class="table table-hover mb-0 align-middle textos-table text-center">
+      <thead>
+        <tr>
+          <th class="text-start">Título</th>
+          <th class="text-center">Área</th>
+          <th class="text-center">Editorial</th>
+          <th class="text-center">Tipos</th>
+          <th class="text-center">Estado</th>
+          <th class="text-center">M</th>
+          <th class="text-center">B</th>
+          <th class="text-center">H</th>
+          <th class="text-center">V</th>
+        </tr>
+      </thead>
+      <tbody>
+        <tr *ngFor="let texto of textosPaginados">
+          <td class="text-start fw-medium text-truncate" [title]="texto.titulo">{{ texto.titulo }}</td>
+          <td>{{ texto.area.nombre || 'N/A' }}</td>
+          <td>{{ texto.editorial.nombre || 'N/A' }}</td>
+          <td>{{ texto.tipo ? texto.tipo.nombre : 'N/A' }}</td>
+          <td>
+            <span *ngIf="texto.estado === 1" class="estado-icon estado-activo" title="Activo">
+              <i class="bi bi-check-circle-fill" aria-hidden="true"></i>
+            </span>
+            <span *ngIf="texto.estado === 0" class="estado-icon estado-baja" title="Baja">
+              <i class="bi bi-x-circle-fill" aria-hidden="true"></i>
+            </span>
+          </td>
+          <td>
+            <button class="btn btn-action btn-edit" type="button" (click)="abrirModalModificar(texto)"
+              aria-label="Modificar texto">
+              <i class="bi bi-pencil-square" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td>
+            <button *ngIf="texto.estado === 1" class="btn btn-action btn-delete" type="button"
+              (click)="confirmarCambioEstado(texto, 0)" aria-label="Dar de baja texto">
+              <i class="bi bi-trash3-fill" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td>
+            <button *ngIf="texto.estado === 0" class="btn btn-action btn-enable" type="button"
+              (click)="confirmarCambioEstado(texto, 1)" aria-label="Habilitar texto">
+              <i class="bi bi-arrow-clockwise" aria-hidden="true"></i>
+            </button>
+          </td>
+          <td>
+            <button class="btn btn-action btn-view" type="button" title="Ver detalles"
+              (click)="abrirModalDetalle(texto)">
+              <i class="bi bi-eye" aria-hidden="true"></i>
+            </button>
+          </td>
+        </tr>
+        <tr *ngIf="textosPaginados.length === 0">
+          <td class="empty-state" colspan="9" role="status">
+            No se encontraron textos con los filtros seleccionados.
+          </td>
+        </tr>
+      </tbody>
+    </table>
+  </div>
+
+  <!-- PAGINACIÓN -->
+  <div class="d-flex justify-content-center mt-3 pagination-wrap">
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === 1"
+      (click)="cambiarPagina(paginaActual - 1)" aria-label="Página anterior">
+      <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+    </button>
+    <button class="btn btn-pagination page-number" *ngFor="let num of paginasArray" type="button"
+      [class.active]="num === paginaActual" [attr.aria-current]="num === paginaActual ? 'page' : null"
+      (click)="cambiarPagina(num)">
+      {{ num }}
+    </button>
+    <button class="btn btn-pagination" type="button" [disabled]="paginaActual === totalPaginas"
+      (click)="cambiarPagina(paginaActual + 1)" aria-label="Página siguiente">
+      <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+    </button>
+  </div>
+</div>
+
+<!-- TOAST NOTIFICACIONES -->
+<div
+  class="alert position-fixed top-0 end-0 m-3 w-auto mw-100 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+  [class.alert-success]="tipoMensajeToast === 'success'" [class.alert-danger]="tipoMensajeToast === 'error'"
+  *ngIf="mensajeToast" role="status" aria-live="polite" style="z-index: 2100">
+  <span>{{ mensajeToast }}</span>
+  <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarMensajeToast()"></button>
+</div>
+
+<!-- MODAL ADICIONAR / MODIFICAR TEXTO (B-10.1 / B-10.2) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModal" (click)="cerrarModal()">
+  <section class="modal-dialog modal-dialog-centered modal-xl modal-dialog-scrollable modal-texto" role="dialog"
+    aria-modal="true" aria-labelledby="titulo-modal-texto" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill">
+          <i class="bi" [ngClass]="modoEdicion ? 'bi-pencil-square' : 'bi-plus-lg'" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Textos y Libros</span>
+          <h2 class="modal-title" id="titulo-modal-texto">
+            {{ modoEdicion ? 'Modificar Datos del Texto' : 'Adicionar Nuevo Texto' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar" [disabled]="guardando"
+          (click)="cerrarModal()"></button>
+      </header>
+
+      <form (ngSubmit)="solicitarConfirmacionGuardar()" novalidate>
+        <div class="modal-body modal-body-custom bg-light">
+          <div class="form-validation-message mb-3" *ngIf="mensajeValidacion" role="alert" aria-live="assertive">
+            <i class="bi bi-exclamation-circle-fill" aria-hidden="true"></i>
+            <span>{{ mensajeValidacion }}</span>
+          </div>
+
+          <div class="row g-3">
+            <!-- Título Completo -->
+            <div class="col-md-12">
+              <label class="form-label fw-bold">Título del Texto: <span class="text-danger">*</span></label>
+              <input type="text" name="titulo" class="form-control shadow-sm" maxlength="150"
+                [(ngModel)]="textoActual.titulo" (ngModelChange)="limpiarMensajeValidacion()" required>
+            </div>
+
+            <!-- Columna Izquierda -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label fw-bold">ISBN:</label>
+                <input type="text" name="isbn" class="form-control shadow-sm" maxlength="20"
+                  [(ngModel)]="textoActual.isbn" (ngModelChange)="limpiarMensajeValidacion()">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Fecha Pub.:</label>
+                <input type="date" name="fechapub" class="form-control shadow-sm" [(ngModel)]="textoActual.fechapub"
+                  (ngModelChange)="limpiarMensajeValidacion()">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Editorial: <span class="text-danger">*</span></label>
+                <select name="code" class="form-select shadow-sm" [(ngModel)]="textoActual.code"
+                  (ngModelChange)="limpiarMensajeValidacion()">
+                  <option [value]="-1">Editoriales..</option>
+                  <option *ngFor="let ed of editorialesCombo" [value]="ed.code">{{ ed.nombre }}</option>
+                </select>
+              </div>
+            </div>
+
+            <!-- Columna Derecha -->
+            <div class="col-md-6">
+              <div class="mb-3">
+                <label class="form-label fw-bold">Edición:</label>
+                <input type="number" name="edicion" min="1" class="form-control shadow-sm"
+                  [(ngModel)]="textoActual.edicion" (ngModelChange)="limpiarMensajeValidacion()">
+              </div>
+              <div class="mb-3">
+                <label class="form-label fw-bold">Área: <span class="text-danger">*</span></label>
+                <select name="coda" class="form-select shadow-sm" [(ngModel)]="textoActual.coda"
+                  (ngModelChange)="limpiarMensajeValidacion()">
+                  <option [value]="-1">Áreas..</option>
+                  <option *ngFor="let ar of areasCombo" [value]="ar.coda">{{ ar.nombre }}</option>
+                </select>
+              </div>
+
+              <!-- Radios para Tipos (Impreso/Digital) -->
+              <div class="mb-3">
+                <label class="form-label fw-bold d-block">Tipo: <span class="text-danger">*</span></label>
+                <div class="form-check form-check-inline" *ngFor="let tipo of tiposCombo">
+                  <input class="form-check-input" type="radio" name="tipoText" [value]="tipo.codtipo"
+                    [(ngModel)]="textoActual.codtipo" (change)="onTipoCambiado()" required>
+                  <label class="form-check-label">{{ tipo.nombre }}</label>
+                </div>
+              </div>
+            </div>
+
+            <!-- Resumen -->
+            <div class="col-md-12">
+              <label class="form-label fw-bold">Resumen:</label>
+              <textarea name="resumen" class="form-control shadow-sm" rows="3" maxlength="1000"
+                [(ngModel)]="textoActual.resumen" (ngModelChange)="limpiarMensajeValidacion()"></textarea>
+            </div>
+
+            <!-- Caja de Autores -->
+            <div class="col-md-12 mt-4">
+              <div class="border rounded p-3 bg-white shadow-sm">
+                <h6 class="text-center fw-bold text-secondary mb-3 border-bottom pb-2">Gestión de Autores</h6>
+                <div class="d-flex gap-2 mb-3">
+                  <select name="comboAutores" class="form-select" [(ngModel)]="autorASeleccionar">
+                    <option [value]="-1">Seleccione un autor para agregar...</option>
+                    <option *ngFor="let au of autoresCombo" [value]="au.coda">{{ au.nombre }} {{ au.ap }} {{ au.am }}
+                    </option>
+                  </select>
+                  <button type="button" class="btn btn-primary" (click)="agregarAutorALista()">
+                    <i class="bi bi-plus-lg"></i> Agregar
+                  </button>
+                </div>
+
+                <!-- Lista temporal de Autores -->
+                <ul class="list-group">
+                  <li class="list-group-item d-flex justify-content-between align-items-center"
+                    *ngFor="let autor of autoresSeleccionados">
+                    <span><i class="bi bi-person-fill text-muted me-2"></i> {{ autor.nombre }} {{ autor.ap }} {{
+                      autor.am }}</span>
+                    <button type="button" class="btn btn-sm btn-outline-danger border-0"
+                      (click)="quitarAutorDeLista(autor.coda!)" title="Quitar autor">
+                      <i class="bi bi-x-circle-fill fs-5"></i>
+                    </button>
+                  </li>
+                  <li class="list-group-item text-muted text-center fst-italic"
+                    *ngIf="autoresSeleccionados.length === 0">
+                    Aún no ha agregado autores a este texto.
+                  </li>
+                </ul>
+              </div>
+            </div>
+
+            <!-- Subida de Documento (Aparece solo si requiereDocumento = true) -->
+            <div class="col-md-12 mt-3" *ngIf="requiereDocumento">
+              <div class="alert alert-info border-info d-flex align-items-center shadow-sm">
+                <i class="bi bi-cloud-arrow-up fs-3 me-3" aria-hidden="true"></i>
+                <div class="grow">
+                  <label class="form-label fw-bold mb-1">
+                    Documento Digital (PDF o Word): <span class="text-danger">*</span>
+                  </label>
+                  <input type="file" class="form-control form-control-sm"
+                    accept=".pdf,.doc,.docx,application/pdf,application/msword,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
+                    (change)="onFileSelected($event)">
+                  <small class="text-muted d-block mt-1">
+                    Formatos permitidos: .pdf, .docx, .doc
+                  </small>
+                  <small class="text-muted" *ngIf="textoActual.docum">
+                    Archivo actual: {{ textoActual.docum }}
+                  </small>
+                </div>
+              </div>
+            </div>
+
+          </div>
+        </div>
+
+        <footer class="modal-footer modal-footer-custom bg-light">
+          <button type="submit" class="btn modal-action-primary" [disabled]="guardando">
+            <i class="bi me-1" [ngClass]="modoEdicion ? 'bi-pencil-square' : 'bi-plus-lg'" aria-hidden="true"></i>
+            {{ guardando ? 'Guardando...' :
+            (textoPendienteDocumCodt !== null ? 'Reintentar archivo' : (modoEdicion ? 'Modificar' : 'Guardar')) }}
+          </button>
+          <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+            (click)="cerrarModal()">Cancelar</button>
+        </footer>
+      </form>
+    </div>
+  </section>
+</div>
+
+<!-- CONFIRMACIÓN GUARDAR / MODIFICAR TEXTO (B-5) -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionGuardar" (click)="cancelarConfirmacionGuardar()"
+  style="z-index: 2050">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-texto" role="alertdialog" aria-modal="true"
+    aria-labelledby="titulo-confirmar-guardar-texto" aria-describedby="mensaje-confirmar-guardar-texto"
+    (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill confirmation-icon-success">
+          <i class="bi bi-book-half" aria-hidden="true"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-guardar-texto">
+            {{ modoEdicion ? 'Modificar texto' : 'Registrar texto' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()"></button>
+      </header>
+      <div class="confirmation-body text-center mt-3">
+        <p id="mensaje-confirmar-guardar-texto" class="mb-2">
+          {{ modoEdicion ? '¿Seguro de modificar los datos del texto?' : '¿Seguro de guardar los datos del texto?' }}
+        </p>
+        <strong class="text-primary">{{ textoActual.titulo }}</strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4">
+        <button type="button" class="btn modal-action-primary" [disabled]="guardando"
+          (click)="confirmarGuardarCambios()">
+          {{ guardando ? 'Guardando...' : 'Aceptar' }}
+        </button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarConfirmacionGuardar()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL CONFIRMAR ESTADO -->
+<div class="modal-backdrop-custom" *ngIf="mostrarConfirmacionEstado" (click)="cancelarCambioEstado()">
+  <section class="modal-dialog modal-dialog-centered modal-confirmacion-texto" role="alertdialog" aria-modal="true"
+    aria-labelledby="titulo-confirmar-estado" (click)="$event.stopPropagation()">
+    <div class="modal-content">
+      <header class="modal-header modal-header-custom">
+        <span class="modal-brand-pill" [class.confirmation-icon-success]="estadoNuevo === 1"
+          [class.confirmation-icon]="estadoNuevo === 0">
+          <i class="bi" [class.bi-arrow-counterclockwise]="estadoNuevo === 1" [class.bi-trash3]="estadoNuevo === 0"></i>
+        </span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Confirmación</span>
+          <h2 class="modal-title" id="titulo-confirmar-estado">
+            {{ estadoNuevo === 1 ? 'Habilitar texto' : 'Dar de baja texto' }}
+          </h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto" aria-label="Cerrar" [disabled]="guardando"
+          (click)="cancelarCambioEstado()"></button>
+      </header>
+      <div class="confirmation-body text-center mt-3">
+        <p class="mb-2">{{ estadoNuevo === 1 ? '¿Seguro que desea habilitar este texto?' : '¿Seguro que desea dar de baja este texto?' }}</p>
+        <strong class="text-primary">{{ textoSeleccionadoEstado?.titulo }}</strong>
+      </div>
+      <footer class="modal-footer modal-footer-custom confirmation-footer mt-4">
+        <button type="button" class="btn" [class.modal-action-success]="estadoNuevo === 1"
+          [class.modal-action-danger]="estadoNuevo === 0" [disabled]="guardando"
+          (click)="ejecutarCambioEstado()">Aceptar</button>
+        <button type="button" class="btn modal-action-secondary" [disabled]="guardando"
+          (click)="cancelarCambioEstado()">Cancelar</button>
+      </footer>
+    </div>
+  </section>
+</div>
+
+<!-- MODAL VISUALIZAR DETALLES -->
+<div class="modal-backdrop-custom" *ngIf="mostrarModalDetalle" (click)="cerrarModalDetalle()">
+  <section class="modal-dialog modal-dialog-centered modal-dialog-scrollable modal-detalles-texto" role="dialog"
+    aria-modal="true" aria-labelledby="titulo-detalles-texto" (click)="$event.stopPropagation()">
+    <div class="modal-content details-content" id="texto-seccion-imprimir">
+      <header class="modal-header modal-header-custom details-header">
+        <span class="modal-brand-pill"><i class="bi bi-card-text" aria-hidden="true"></i></span>
+        <div class="modal-heading-copy">
+          <span class="modal-eyebrow">Ficha Técnica</span>
+          <h2 class="modal-title" id="titulo-detalles-texto">Detalles del Texto</h2>
+        </div>
+        <button type="button" class="btn-close btn-close-white ms-auto no-imprimir" aria-label="Cerrar detalles"
+          (click)="cerrarModalDetalle()"></button>
+      </header>
+
+      <div class="details-body" *ngIf="textoDetalle">
+        <div class="details-text-header">
+          <div class="details-text-icon"><i class="bi bi-book-half" aria-hidden="true"></i></div>
+          <div class="details-text-heading">
+            <h3>{{ textoDetalle.titulo }}</h3>
+            <div class="details-badges">
+              <span class="details-status status-type">{{ textoDetalle.tipo.nombre || 'Tipo no registrado' }}</span>
+              <span class="details-status status-active" *ngIf="textoDetalle.estado === 1">Activo</span>
+              <span class="details-status status-inactive" *ngIf="textoDetalle.estado === 0">Dado de baja</span>
+            </div>
+          </div>
+        </div>
+
+        <div class="details-list">
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-diagram-3" aria-hidden="true"></i>Área</span>
+            <span class="details-value">{{ textoDetalle.area.nombre || 'No registrada' }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-building" aria-hidden="true"></i>Editorial</span>
+            <span class="details-value">{{ textoDetalle.editorial.nombre || 'No registrada' }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-upc-scan" aria-hidden="true"></i>ISBN</span>
+            <span class="details-value">{{ textoDetalle.isbn || 'No registrado' }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-journals" aria-hidden="true"></i>Edición</span>
+            <span class="details-value">{{ textoDetalle.edicion || 'No registrada' }}</span>
+          </div>
+          <div class="details-row">
+            <span class="details-label"><i class="bi bi-calendar3" aria-hidden="true"></i>Fecha de publicación</span>
+            <span class="details-value">{{ textoDetalle.fechapub || 'No registrada' }}</span>
+          </div>
+        </div>
+
+        <section class="details-section">
+          <h3 class="details-section-title"><i class="bi bi-card-text" aria-hidden="true"></i>Resumen</h3>
+          <p class="details-summary">{{ textoDetalle.resumen || 'Sin resumen disponible.' }}</p>
+        </section>
+
+        <section class="details-section">
+          <h3 class="details-section-title">
+            <i class="bi bi-people" aria-hidden="true"></i>Autores
+            <span class="details-count">{{ textoDetalle.autores.length || 0 }}</span>
+          </h3>
+          <ul class="details-authors" *ngIf="textoDetalle.autores.length; else sinAutores">
+            <li *ngFor="let autor of textoDetalle.autores">
+              <i class="bi bi-person-fill" aria-hidden="true"></i>
+              <span>{{ autor.nombre }} {{ autor.ap }} {{ autor.am }}</span>
+            </li>
+          </ul>
+          <ng-template #sinAutores>
+            <p class="details-muted mb-0">No hay autores registrados.</p>
+          </ng-template>
+        </section>
+
+        <section class="details-section details-attachment" *ngIf="textoDetalle.docum">
+          <h3 class="details-section-title"><i class="bi bi-paperclip" aria-hidden="true"></i>Archivo adjunto</h3>
+          <p class="details-file">
+            <i class="bi me-1" [ngClass]="(textoDetalle.docum.toLowerCase().endsWith('.doc') || textoDetalle.docum.toLowerCase().endsWith('.docx'))
+                ? 'bi-file-earmark-word-fill text-primary'
+                : 'bi-file-earmark-pdf-fill'" aria-hidden="true"></i>
+            {{ textoDetalle.docum }}
+          </p>
+        </section>
+      </div>
+
+      <footer class="modal-footer modal-footer-custom details-footer no-imprimir">
+        <button type="button" class="btn modal-action-primary" (click)="imprimirDetalle()">
+          <i class="bi bi-printer me-1" aria-hidden="true"></i>Imprimir
+        </button>
+        <button type="button" class="btn modal-action-secondary" (click)="cerrarModalDetalle()">
+          Cerrar
+        </button>
+      </footer>
+    </div>
+  </section>
+</div>

@@ -1,0 +1,233 @@
+<div class="busqueda-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'"
+    role="status" aria-live="polite" style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <!-- ========================================================= -->
+  <!-- PANTALLA 7.19 B-20: GESTIÓN BÚSQUEDAS DE EJEMPLARES       -->
+  <!-- ========================================================= -->
+  <ng-container *ngIf="!ejemplarSeleccionado">
+
+    <!-- BLOQUE SUPERIOR: Buscar Ejemplares por -->
+    <section class="search-card shadow-sm">
+      <h6 class="section-legend">Buscar Ejemplares por :</h6>
+
+      <div class="search-form-grid">
+        <div class="search-row">
+          <label class="field-label" for="busq-titulo">Título:</label>
+          <input id="busq-titulo" type="search" class="form-control custom-input"
+            placeholder="Escriba el título y presione Enter..."
+            [(ngModel)]="filtroTitulo" (keyup.enter)="ejecutarBusqueda()" (search)="ejecutarBusqueda()">
+        </div>
+
+        <div class="search-row">
+          <label class="field-label" for="busq-autor">Autor:</label>
+          <input id="busq-autor" type="search" class="form-control custom-input"
+            placeholder="Nombre o apellido del autor..."
+            [(ngModel)]="filtroAutor" (keyup.enter)="ejecutarBusqueda()" (search)="ejecutarBusqueda()">
+        </div>
+
+        <div class="search-row">
+          <label class="field-label" for="busq-area">Áreas:</label>
+          <select id="busq-area" class="form-select custom-input"
+            [(ngModel)]="filtroCoda" (change)="ejecutarBusqueda()">
+            <option [ngValue]="null">Seleccionar una Área ..</option>
+            <option *ngFor="let area of listaAreas" [ngValue]="area.id">{{ area.nombre }}</option>
+          </select>
+        </div>
+
+        <div class="search-row">
+          <label class="field-label" for="busq-editorial">Editoriales:</label>
+          <select id="busq-editorial" class="form-select custom-input"
+            [(ngModel)]="filtroCode" (change)="ejecutarBusqueda()">
+            <option [ngValue]="null">Seleccionar una Editorial ..</option>
+            <option *ngFor="let ed of listaEditoriales" [ngValue]="ed.id">{{ ed.nombre }}</option>
+          </select>
+        </div>
+
+        <div class="search-row">
+          <label class="field-label" for="busq-tipo">Tipos:</label>
+          <select id="busq-tipo" class="form-select custom-input"
+            [(ngModel)]="filtroCodtipo" (change)="ejecutarBusqueda()">
+            <option [ngValue]="null">Seleccionar un Tipo ..</option>
+            <option *ngFor="let tipo of listaTipos" [ngValue]="tipo.id">{{ tipo.nombre }}</option>
+          </select>
+        </div>
+      </div>
+    </section>
+
+    <!-- BLOQUE INFERIOR: Resultados de Búsqueda -->
+    <section class="results-section">
+      <div class="results-header">
+        <h6 class="section-legend mb-0">Resultados de Búsqueda:</h6>
+        <span class="count-badge">
+          {{ totalElementos }} {{ totalElementos === 1 ? 'ejemplar encontrado' : 'ejemplares encontrados' }}
+        </span>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Ejemplares encontrados" tabindex="0">
+        <table class="table table-hover mb-0 align-middle results-table">
+          <thead>
+            <tr>
+              <th class="col-num text-center">#</th>
+              <th>EJEMPLARES ENCONTRADOS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="cargando">
+              <td colspan="2" class="empty-state" role="status">
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                Buscando ejemplares...
+              </td>
+            </tr>
+
+            <tr *ngFor="let item of resultadosPaginados; let i = index"
+                class="result-row"
+                (click)="abrirVistaEjemplar(item)">
+              <td class="text-center fw-bold text-secondary">
+                {{ (paginaActual - 1) * itemsPorPagina + i + 1 }}
+              </td>
+              <td class="result-cell">
+                <div class="result-title-line">
+                  <a href="javascript:void(0)" class="result-link">
+                    {{ item.titulo }}
+                  </a>
+                  <span *ngIf="item.tieneDigital && !esArchivoWord(item.docum)" class="badge-digital"
+                    title="Disponible para lectura digital en PDF">
+                    <i class="bi bi-file-earmark-pdf-fill me-1" aria-hidden="true"></i>PDF
+                  </span>
+                  <span *ngIf="item.tieneDigital && esArchivoWord(item.docum)" class="badge-word"
+                    title="Documento digital en Word">
+                    <i class="bi bi-file-earmark-word-fill me-1" aria-hidden="true"></i>Word
+                  </span>
+                  <span *ngIf="!item.tieneDigital" class="badge-fisico"
+                    title="Solo consulta en sala / préstamo físico">
+                    Físico
+                  </span>
+                </div>
+                <div class="result-meta-line">
+                  {{ item.autores }} , {{ item.editorial }} , {{ item.fechaPub | date:'dd/MM/yyyy' }} , {{ item.area }} , {{ item.tipo }}
+                </div>
+              </td>
+            </tr>
+
+            <tr *ngIf="resultadosPaginados.length === 0 && !cargando">
+              <td colspan="2" class="empty-state" role="status">
+                No se encontraron ejemplares que coincidan con los criterios de búsqueda.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <!-- PAGINADOR SIEMPRE VISIBLE -->
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior"
+          [disabled]="paginaActual === 1" (click)="cambiarPagina(paginaActual - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaActual === pag"
+          [attr.aria-current]="paginaActual === pag ? 'page' : null"
+          (click)="cambiarPagina(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente"
+          [disabled]="paginaActual === totalPaginas" (click)="cambiarPagina(paginaActual + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+  </ng-container>
+
+  <!-- ========================================================= -->
+  <!-- PANTALLA B-20.1: VISUALIZAR UN EJEMPLAR (SOLO LECTURA)    -->
+  <!-- ========================================================= -->
+  <section class="viewer-section" *ngIf="ejemplarSeleccionado as doc">
+    <header class="panel-header viewer-header">
+      <div>
+        <span class="viewer-eyebrow">Vista Ejemplar (Solo lectura):</span>
+        <h4 class="panel-title mb-0">{{ doc.titulo }}</h4>
+        <small class="text-muted">
+          {{ doc.autores }} — {{ doc.editorial }} ({{ doc.area }})
+        </small>
+      </div>
+
+      <div class="d-flex gap-2 align-items-center flex-wrap">
+        <!-- Controles de zoom solo para PDF -->
+        <div class="viewer-zoom-bar" *ngIf="tipoVisor === 'pdf' && totalPaginasPdf > 0">
+          <span class="zoom-pages">{{ totalPaginasPdf }} {{ totalPaginasPdf === 1 ? 'pág.' : 'págs.' }}</span>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cambiarZoomPdf(-0.2)"
+            [disabled]="zoomPdf <= 0.6" aria-label="Alejar">
+            <i class="bi bi-zoom-out" aria-hidden="true"></i>
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="restablecerZoomPdf()"
+            title="Restablecer zoom">
+            {{ porcentajeZoom }}%
+          </button>
+          <button type="button" class="btn btn-outline-secondary btn-sm" (click)="cambiarZoomPdf(0.2)"
+            [disabled]="zoomPdf >= 2.4" aria-label="Acercar">
+            <i class="bi bi-zoom-in" aria-hidden="true"></i>
+          </button>
+        </div>
+
+        <button type="button" class="btn btn-primary btn-volver" (click)="volverABusqueda()">
+          <i class="bi bi-arrow-left me-1" aria-hidden="true"></i> Volver a resultados
+        </button>
+      </div>
+    </header>
+
+    <!-- VISOR PDF INTEGRADO EN CANVAS (SIN BOTONES DE DESCARGA NI IMPRESIÓN) -->
+    <div class="docx-viewer-container readonly-viewer shadow-sm"
+      *ngIf="tipoVisor === 'pdf'"
+      (contextmenu)="$event.preventDefault()">
+      <div *ngIf="cargandoVisor" class="viewer-state-box">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        Cargando documento PDF...
+      </div>
+
+      <div *ngIf="errorVisor" class="viewer-state-box text-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+        {{ errorVisor }}
+      </div>
+
+      <div #pdfContainer class="pdf-canvas-host" [class.d-none]="!!errorVisor"></div>
+    </div>
+
+    <!-- VISOR WORD (.docx) INTEGRADO (SOLO LECTURA) -->
+    <div class="docx-viewer-container readonly-viewer shadow-sm"
+      *ngIf="tipoVisor === 'docx'"
+      (contextmenu)="$event.preventDefault()">
+      <div *ngIf="cargandoVisor" class="viewer-state-box">
+        <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+        Cargando vista previa del documento Word...
+      </div>
+
+      <div *ngIf="errorVisor" class="viewer-state-box text-danger">
+        <i class="bi bi-exclamation-triangle-fill me-2" aria-hidden="true"></i>
+        {{ errorVisor }}
+      </div>
+
+      <div #docxContainer class="docx-render-host" [class.d-none]="!!errorVisor"></div>
+    </div>
+
+    <!-- AVISO PARA .doc ANTIGUO  -->
+    <div class="docx-viewer-container shadow-sm" *ngIf="tipoVisor === 'doc'">
+      <div class="viewer-state-box flex-column gap-2">
+        <i class="bi bi-file-earmark-word-fill fs-1 text-primary" aria-hidden="true"></i>
+        <p class="mb-1 fw-semibold">Este documento está en formato Word antiguo (.doc)</p>
+        <p class="text-muted small mb-0">
+          Para proteger la colección digital, la lectura en línea solo está disponible para formatos PDF y Word moderno (.docx).
+        </p>
+      </div>
+    </div>
+  </section>
+</div>

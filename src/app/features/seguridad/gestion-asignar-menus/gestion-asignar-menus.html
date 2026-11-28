@@ -1,0 +1,187 @@
+<div class="rolme-panel">
+  <div *ngIf="mostrarToastFlag"
+    class="alert toast-notification position-fixed top-0 end-0 m-3 shadow d-flex align-items-center justify-content-between gap-2 py-2 px-3"
+    [ngClass]="toastTipo === 'success' ? 'alert-success' : 'alert-danger'" role="status" aria-live="polite"
+    style="z-index: 2100">
+    <span>
+      <i class="bi me-2" [ngClass]="toastTipo === 'success' ? 'bi-check-circle-fill' : 'bi-exclamation-triangle-fill'"
+        aria-hidden="true"></i>
+      {{ toastMensaje }}
+    </span>
+    <button type="button" class="btn-close" aria-label="Cerrar mensaje" (click)="cerrarToast()"></button>
+  </div>
+
+  <header class="panel-header">
+    <h4 class="panel-title mb-0">Asignación Menús a Rol</h4>
+    <span class="selected-badge" *ngIf="rolSeleccionado">
+      Rol activo: <strong>{{ rolSeleccionado.nombre }}</strong>
+    </span>
+  </header>
+
+  <div class="dual-lists-grid">
+    <!-- ========================================== -->
+    <!-- COLUMNA IZQUIERDA: LISTA DE ROLES          -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Roles</h5>
+
+      <div class="filters-row">
+        <div class="filter-box-full">
+          <label class="field-label" for="filtro-rol">Filtro:</label>
+          <input id="filtro-rol" type="text" class="form-control custom-input"
+            placeholder="Buscar rol y presionar Enter..."
+            [(ngModel)]="filtroRol" (keyup.enter)="aplicarFiltroRoles()">
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Roles" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE ROLES</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngFor="let rol of rolesPaginados"
+                [class.row-selected]="rolSeleccionado?.codr === rol.codr"
+                (click)="seleccionarRol(rol)"
+                style="cursor: pointer;">
+              <td>
+                <input class="form-check-input selector-input" type="radio"
+                  name="rolRadio"
+                  [checked]="rolSeleccionado?.codr === rol.codr"
+                  (change)="seleccionarRol(rol)"
+                  (click)="$event.stopPropagation()"
+                  [attr.aria-label]="'Seleccionar rol ' + rol.nombre">
+              </td>
+              <td class="text-start item-name">
+                {{ rol.nombre }}
+              </td>
+            </tr>
+
+            <tr *ngIf="rolesPaginados.length === 0">
+              <td colspan="2" class="empty-state" role="status">
+                No se encontraron roles activos.
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior roles"
+          [disabled]="paginaRol === 1" (click)="cambiarPaginaRol(paginaRol - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasRolArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaRol === pag" (click)="cambiarPaginaRol(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente roles"
+          [disabled]="paginaRol === totalPaginasRol" (click)="cambiarPaginaRol(paginaRol + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+
+    <!-- ========================================== -->
+    <!-- COLUMNA DERECHA: LISTA DE MENÚS            -->
+    <!-- ========================================== -->
+    <section class="list-card">
+      <h5 class="list-card-title">Lista de Menús</h5>
+
+      <div class="filters-row filters-row-right">
+        <div class="filter-box-input">
+          <label class="field-label" for="filtro-menu">Filtro:</label>
+          <input id="filtro-menu" type="text" class="form-control custom-input"
+            placeholder="Buscar menú y presionar Enter..."
+            [disabled]="!rolSeleccionado"
+            [(ngModel)]="filtroMenu" (keyup.enter)="aplicarFiltroMenus()">
+        </div>
+
+        <div class="radio-group" role="group" aria-label="Filtrar menús por asignación">
+          <label class="radio-option" for="radMenuTodos">
+            <input class="form-check-input" type="radio" name="filtroAsignacionMenu" id="radMenuTodos"
+              value="todos" [disabled]="!rolSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroMenus()">
+            <span>Todos</span>
+          </label>
+          <label class="radio-option" for="radMenuSi">
+            <input class="form-check-input" type="radio" name="filtroAsignacionMenu" id="radMenuSi"
+              value="si" [disabled]="!rolSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroMenus()">
+            <span>SI asignados</span>
+          </label>
+          <label class="radio-option" for="radMenuNo">
+            <input class="form-check-input" type="radio" name="filtroAsignacionMenu" id="radMenuNo"
+              value="no" [disabled]="!rolSeleccionado" [(ngModel)]="filtroAsignacion"
+              (change)="aplicarFiltroMenus()">
+            <span>NO Asignados</span>
+          </label>
+        </div>
+      </div>
+
+      <div class="table-responsive table-scroll shadow-sm" role="region" aria-label="Lista de Menús" tabindex="0">
+        <table class="table table-hover mb-0 align-middle assign-table text-center">
+          <thead>
+            <tr>
+              <th class="col-selector">#</th>
+              <th class="text-start ps-3">LISTA DE MENUS</th>
+            </tr>
+          </thead>
+          <tbody>
+            <tr *ngIf="!rolSeleccionado">
+              <td colspan="2" class="empty-state" role="status">
+                Seleccione un rol de la lista izquierda para ver los menús.
+              </td>
+            </tr>
+
+            <tr *ngIf="rolSeleccionado && cargandoMenus">
+              <td colspan="2" class="empty-state" role="status">
+                Cargando menús...
+              </td>
+            </tr>
+
+            <ng-container *ngIf="rolSeleccionado && !cargandoMenus">
+              <tr *ngFor="let menu of menusPaginados"
+                  [class.row-selected]="estaAsignado(menu.codm)">
+                <td>
+                  <input class="form-check-input selector-input" type="checkbox"
+                    [checked]="estaAsignado(menu.codm)"
+                    [disabled]="menu.codm !== undefined && procesandoIds.has(menu.codm)"
+                    (change)="toggleMenu(menu, $event)"
+                    [attr.aria-label]="'Asignar menú ' + menu.nombre">
+                </td>
+                <td class="text-start item-name">
+                  {{ menu.nombre }}
+                </td>
+              </tr>
+
+              <tr *ngIf="menusPaginados.length === 0">
+                <td colspan="2" class="empty-state" role="status">
+                  No se encontraron menús para este filtro.
+                </td>
+              </tr>
+            </ng-container>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="d-flex justify-content-center pagination-wrap">
+        <button class="btn btn-pagination" type="button" aria-label="Página anterior menús"
+          [disabled]="paginaMenu === 1" (click)="cambiarPaginaMenu(paginaMenu - 1)">
+          <i class="bi bi-chevron-double-left" aria-hidden="true"></i>
+        </button>
+        <button *ngFor="let pag of paginasMenuArray" class="btn btn-pagination page-number" type="button"
+          [class.active]="paginaMenu === pag" (click)="cambiarPaginaMenu(pag)">
+          {{ pag }}
+        </button>
+        <button class="btn btn-pagination" type="button" aria-label="Página siguiente menús"
+          [disabled]="paginaMenu === totalPaginasMenu" (click)="cambiarPaginaMenu(paginaMenu + 1)">
+          <i class="bi bi-chevron-double-right" aria-hidden="true"></i>
+        </button>
+      </div>
+    </section>
+  </div>
+</div>
